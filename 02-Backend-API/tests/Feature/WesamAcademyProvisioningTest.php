@@ -43,11 +43,15 @@ class WesamAcademyProvisioningTest extends TestCase
             'status' => 'draft',
             'cover_path' => '/images/courses/wesam-nahw-journey.jpg',
         ]);
-        $this->assertSame(10, CourseModule::query()->where('organization_id', $organization->id)->count());
-        $this->assertSame(41, CourseLesson::query()->where('organization_id', $organization->id)->count());
-        $this->assertSame(3, $first['practiceQuizzes']);
-        $this->assertDatabaseCount('quizzes', 3);
-        $this->assertDatabaseCount('quiz_questions', 18);
+        $this->assertSame(20, CourseModule::query()->where('organization_id', $organization->id)->count());
+        $this->assertSame(70, CourseLesson::query()->where('organization_id', $organization->id)->count());
+        $this->assertSame(5, $first['practiceQuizzes']);
+        $this->assertDatabaseCount('quizzes', 5);
+        $this->assertDatabaseCount('quiz_questions', 30);
+        $this->assertDatabaseMissing('course_lessons', [
+            'organization_id' => $organization->id,
+            'type' => 'placeholder',
+        ]);
         $this->assertDatabaseHas('quizzes', [
             'organization_id' => $organization->id,
             'title_ar' => 'تدريب المبتدأ والخبر',
@@ -70,7 +74,7 @@ class WesamAcademyProvisioningTest extends TestCase
         $courseId = $first['courseId'];
         $response = $this->getJson("/api/v1/organizations/{$organization->id}/courses/{$courseId}/curriculum")
             ->assertOk()
-            ->assertJsonCount(10, 'data.modules')
+            ->assertJsonCount(20, 'data.modules')
             ->assertJsonPath('data.course.status', 'draft');
 
         $moduleId = $response->json('data.modules.0.id');

@@ -2,6 +2,7 @@
 
 namespace App\Services\Provisioning;
 
+use App\Domain\Marketplace\Enums\CourseStatus;
 use App\Domain\Tenancy\Enums\OrganizationRole;
 use App\Models\AcademyProfile;
 use App\Models\Course;
@@ -176,16 +177,29 @@ class WesamGrammarAcademyProvisioner
                     'created_by' => $user->id,
                     'title' => 'Arabic Grammar — From Foundations to Mastery',
                     'title_ar' => 'النحو من البداية إلى الاحتراف',
-                    'short_description_ar' => 'دورة متدرجة لتعلّم النحو العربي بطريقة مبسطة وعملية.',
-                    'description_ar' => 'دورة متدرجة لتعلّم النحو العربي بطريقة مبسطة وعملية، تبدأ من المفاهيم الأساسية ثم تنتقل تدريجياً إلى القواعد والتطبيقات الأكثر تقدماً، مع تدريبات واختبارات تساعد الطالب على الفهم والتطبيق وليس الحفظ فقط.',
+                    'short_description' => 'A structured Arabic grammar journey from first principles to advanced text analysis.',
+                    'short_description_ar' => 'رحلة تفاعلية متدرجة من أساسيات النحو إلى تحليل النص والكتابة بوعي.',
+                    'description' => 'A professional self-paced Arabic grammar program combining concise explanations, visual syntax maps, immediate practice, adaptive assessments, and applied text-analysis projects.',
+                    'description_ar' => 'برنامج احترافي متدرج لتعلّم النحو العربي، يجمع بين الشرح المركز والخرائط التركيبية والتدريب الفوري والاختبارات التشخيصية ومشروعات تحليل النص؛ لينتقل الطالب من فهم القاعدة إلى استخدامها بثقة في القراءة والكتابة.',
                     'cover_path' => '/images/courses/wesam-nahw-journey.jpg',
                     'education_level' => 'all_levels',
                     'subject' => 'Arabic Language / النحو',
                     'delivery_type' => $existingCourse?->delivery_type ?? 'online',
                     'price_minor' => $existingCourse?->price_minor ?? 0,
                     'currency' => 'EGP',
-                    'learning_outcomes' => [],
-                    'requirements' => [],
+                    'learning_outcomes' => [
+                        'تمييز أقسام الكلمة وبناء الجملة الاسمية والفعلية.',
+                        'تحديد الوظيفة الإعرابية والعلامة الأصلية أو الفرعية بدقة.',
+                        'تحليل أثر النواسخ والتوابع والمنصوبات داخل السياق.',
+                        'اكتشاف الأخطاء النحوية وتصحيحها مع تفسير السبب.',
+                        'تحليل فقرة قصيرة وتحريرها بلغة عربية سليمة.',
+                    ],
+                    'requirements' => [
+                        'إجادة القراءة والكتابة العربية الأساسية.',
+                        'لا يشترط دراسة سابقة للنحو؛ يحدد اختبار البداية نقطة الانطلاق.',
+                    ],
+                    'duration' => '12 أسبوعًا مرنًا',
+                    'sessions_count' => 70,
                     'status' => $existingCourse?->status ?? 'draft',
                     'published_at' => $existingCourse?->published_at,
                     'completion_policy' => [
@@ -203,28 +217,51 @@ class WesamGrammarAcademyProvisioner
             );
 
             $outline = $this->courseOutline();
+            $curriculumStatus = $course->status === CourseStatus::Published ? 'published' : 'draft';
             foreach ($outline as $moduleIndex => $definition) {
                 $module = CourseModule::query()->updateOrCreate(
                     ['organization_id' => $organization->id, 'course_id' => $course->id, 'sort_order' => $moduleIndex + 1],
-                    ['title' => $definition['title'], 'title_ar' => $definition['title'], 'status' => 'draft'],
+                    [
+                        'title' => $definition['title'],
+                        'title_ar' => $definition['title'],
+                        'description' => $definition['description'],
+                        'status' => $curriculumStatus,
+                    ],
                 );
                 foreach ($definition['topics'] as $topicIndex => $topic) {
-                    CourseLesson::query()->updateOrCreate(
-                        ['course_module_id' => $module->id, 'sort_order' => $topicIndex + 1],
-                        [
-                            'organization_id' => $organization->id,
-                            'course_id' => $course->id,
-                            'created_by' => $user->id,
-                            'title' => $topic,
-                            'title_ar' => $topic,
-                            'type' => 'placeholder',
-                            'status' => 'draft',
-                            'template_sections' => [],
-                            'metadata' => ['structural_placeholder' => true],
-                            'published_at' => null,
-                        ],
-                    );
+                    $lesson = CourseLesson::query()
+                        ->where('course_module_id', $module->id)
+                        ->where('sort_order', $topicIndex + 1)
+                        ->first();
+                    $isStructural = ! $lesson
+                        || $lesson->type === 'placeholder'
+                        || (bool) ($lesson->metadata['structural_placeholder'] ?? false);
+                    if ($isStructural) {
+                        CourseLesson::query()->updateOrCreate(
+                            ['course_module_id' => $module->id, 'sort_order' => $topicIndex + 1],
+                            [
+                                'organization_id' => $organization->id,
+                                'course_id' => $course->id,
+                                'created_by' => $user->id,
+                                'title' => $topic,
+                                'title_ar' => $topic,
+                                'type' => 'written',
+                                'status' => $curriculumStatus,
+                                'template_sections' => ['الهدف', 'تهيئة', 'الشرح', 'أمثلة محلولة', 'تدريب فوري', 'الخلاصة'],
+                                'metadata' => $this->lessonMetadata($definition, $topic, $topicIndex),
+                                'published_at' => $curriculumStatus === 'published' ? now() : null,
+                            ],
+                        );
+                    }
                 }
+
+                CourseLesson::query()
+                    ->where('course_module_id', $module->id)
+                    ->where('sort_order', '>', count($definition['topics']))
+                    ->get()
+                    ->filter(fn (CourseLesson $lesson): bool => $lesson->type === 'placeholder'
+                        || (bool) ($lesson->metadata['structural_placeholder'] ?? false))
+                    ->each->delete();
             }
 
             LessonTemplate::query()->updateOrCreate(
@@ -306,20 +343,77 @@ class WesamGrammarAcademyProvisioner
         });
     }
 
-    /** @return array<int, array{title: string, topics: array<int, string>}> */
+    /**
+     * @return array<int, array{
+     *     title: string,
+     *     description: string,
+     *     difficulty: string,
+     *     examples: array<int, string>,
+     *     topics: array<int, string>
+     * }>
+     */
     private function courseOutline(): array
     {
         return [
-            ['title' => 'مدخل إلى النحو', 'topics' => ['ما هو النحو؟', 'لماذا نتعلم النحو؟', 'أقسام الكلام', 'الاسم والفعل والحرف']],
-            ['title' => 'الاسم', 'topics' => ['علامات الاسم', 'المفرد والمثنى والجمع', 'المعرفة والنكرة', 'المذكر والمؤنث']],
-            ['title' => 'الجملة الاسمية', 'topics' => ['المبتدأ', 'الخبر', 'أنواع الخبر', 'تدريبات على الجملة الاسمية']],
-            ['title' => 'الجملة الفعلية', 'topics' => ['الفعل', 'الفاعل', 'المفعول به', 'نائب الفاعل']],
-            ['title' => 'الإعراب', 'topics' => ['مفهوم الإعراب', 'الرفع', 'النصب', 'الجر', 'الجزم']],
-            ['title' => 'الأفعال', 'topics' => ['الفعل الماضي', 'الفعل المضارع', 'فعل الأمر', 'الأفعال الخمسة']],
-            ['title' => 'النواسخ', 'topics' => ['كان وأخواتها', 'إن وأخواتها', 'ظن وأخواتها']],
-            ['title' => 'التوابع', 'topics' => ['النعت', 'العطف', 'التوكيد', 'البدل']],
-            ['title' => 'المنصوبات', 'topics' => ['الحال', 'التمييز', 'المفعول المطلق', 'المفعول لأجله', 'المفعول فيه']],
-            ['title' => 'المراجعة والتطبيق', 'topics' => ['تحليل الجمل', 'أخطاء نحوية شائعة', 'تدريبات شاملة', 'اختبارات نهائية']],
+            $this->module('ما النحو؟', 'نفهم وظيفة النحو وعلاقته بالمعنى قبل حفظ المصطلحات.', 'تأسيسي', ['العلمُ نورٌ', 'قرأَ الطالبُ'], ['حكاية النحو', 'المعنى والحركة', 'اختبار البداية']),
+            $this->module('أقسام الكلمة', 'نميز الاسم والفعل والحرف من العلامات والسياق.', 'تأسيسي', ['كتبَ الطالبُ في الدفترِ', 'المدرسةُ واسعةٌ'], ['تعرف إلى الاسم', 'رحلة الفعل', 'الحروف التي تربط الكلام', 'لعبة التصنيف']),
+            $this->module('علامات الاسم والفعل', 'نستخدم العلامات اللفظية والدلالية للتحقق من نوع الكلمة.', 'تأسيسي', ['الطالبُ', 'سيكتبُ', 'اكتبْ'], ['علامات الاسم', 'علامات الفعل', 'اكتشف نوع الكلمة']),
+            $this->module('المفرد والمثنى والجمع', 'نربط العدد ببنية الكلمة وعلاماتها الإعرابية.', 'تأسيسي', ['طالبٌ، طالبانِ، طلابٌ', 'معلمةٌ، معلمتانِ، معلماتٌ'], ['المفرد والمثنى', 'أنواع الجمع', 'تحدي التحويل']),
+            $this->module('المعرفة والنكرة', 'نميز الاسم المحدد من غير المحدد وأثر ذلك في التركيب.', 'تأسيسي', ['كتابٌ، الكتابُ', 'هذا الطالبُ'], ['النكرة', 'أنواع المعرفة', 'تطبيق على نص قصير']),
+            $this->module('الجملة الاسمية', 'نحدد المبتدأ والخبر وأنواع الخبر من خلال المعنى.', 'مبتدئ', ['العلمُ نورٌ', 'الكتابُ فوقَ الطاولةِ'], ['فكرة الجملة الاسمية', 'المبتدأ والخبر', 'أنواع الخبر', 'ابنِ جملتك']),
+            $this->module('الجملة الفعلية', 'نحلل الفعل والفاعل والمفعول به في سياقات متنوعة.', 'مبتدئ', ['قرأَ محمدٌ الكتابَ', 'زرعَ الفلاحُ الأرضَ'], ['الفعل', 'الفاعل', 'المفعول به', 'رتّب الجملة']),
+            $this->module('الضمائر', 'نفهم الإحالة ونستخدم الضمائر المنفصلة والمتصلة بدقة.', 'مبتدئ', ['أنا أتعلمُ', 'كتابُه مفيدٌ'], ['الضمائر المنفصلة', 'الضمائر المتصلة', 'استبدل الاسم']),
+            $this->module('حروف الجر', 'نكتشف معنى حرف الجر وأثره في الاسم الذي يليه.', 'مبتدئ', ['ذهبتُ إلى المدرسةِ', 'مررتُ بالحديقةِ'], ['أشهر حروف الجر', 'الاسم المجرور', 'اختر الحرف المناسب']),
+            $this->module('المضاف والمضاف إليه', 'نحلل تركيب الإضافة ونميزه عن الوصف وغيره.', 'مبتدئ', ['كتابُ الطالبِ', 'بابُ المدرسةِ'], ['فكرة الإضافة', 'علامة المضاف إليه', 'حلّل التركيب']),
+            $this->module('خريطة الإعراب', 'نتبع خطوات ثابتة: النوع ثم الموقع ثم الحكم ثم العلامة.', 'متوسط', ['محمدٌ فاعل مرفوع بالضمة', 'الكتابَ مفعول به منصوب بالفتحة'], ['خطوات الإعراب الأربع', 'المعرب والمبني', 'تدريب موجّه']),
+            $this->module('علامات الإعراب', 'نميز العلامات الأصلية والفرعية ونربطها بنوع الكلمة.', 'متوسط', ['حضر الطالبانِ', 'سلّمتُ على المعلمينَ'], ['الرفع والنصب', 'الجر والجزم', 'اختر الحركة']),
+            $this->module('معمل إعراب الجملة', 'نطبق الخريطة على جمل اسمية وفعلية ومختلطة.', 'متوسط', ['قرأَ الطالبُ الكتابَ', 'السماءُ لونُها صافٍ'], ['الجملة الاسمية', 'الجملة الفعلية', 'جمل مختلطة', 'تحدي المعمل']),
+            $this->module('اكتشف الخطأ', 'نصحح الأخطاء مع تفسير العلاقة بين الحركة والمعنى.', 'متوسط', ['إنَّ العلمَ نورٌ', 'كان الطالبُ مجتهدًا'], ['أخطاء شائعة', 'صحح الجملة', 'محرر النص الصغير']),
+            $this->module('مشروع الإعراب الوسيط', 'نحلل نصًا قصيرًا ونقارن الأداء باختبار البداية.', 'متوسط', ['العلمُ طريقُ التقدمِ', 'يقرأُ الطالبُ كلَّ يومٍ'], ['مراجعة الخريطة', 'حلّل النص', 'الاختبار المرحلي', 'تقرير المهارات']),
+            $this->module('النواسخ بعمق', 'نقارن أثر كان وإن وظن في ركني الجملة.', 'متقدم', ['كان الجوُّ معتدلًا', 'إنَّ العلمَ نورٌ'], ['خريطة النواسخ', 'كان وأخواتها', 'إن وأخواتها', 'ظن وأخواتها']),
+            $this->module('التوابع والعلاقات', 'نكتشف النعت والعطف والتوكيد والبدل من العلاقة داخل التركيب.', 'متقدم', ['حضر الطالبُ المجتهدُ', 'جاء أخوك محمدٌ'], ['النعت', 'العطف', 'التوكيد', 'البدل']),
+            $this->module('المنصوبات', 'نميز الحال والتمييز والمفاعيل من أسئلة المعنى.', 'متقدم', ['عاد المسافرُ مسرورًا', 'سافرتُ طلبًا للعلمِ'], ['الحال والتمييز', 'المفعول المطلق', 'المفعول لأجله', 'المفعول فيه']),
+            $this->module('الجمل المركبة', 'نحلل الروابط والإحالة ومحل الجملة داخل فقرة.', 'متقدم', ['أقبل الطالبُ وهو يبتسمُ', 'علمتُ أنَّ الصدقَ نجاةٌ'], ['الجملة الكبرى والصغرى', 'الروابط والإحالة', 'محل الجملة من الإعراب', 'تحليل فقرة']),
+            $this->module('تحرير النص والإتقان', 'نستخدم النحو في تصحيح النص وتحسين الأسلوب وبناء الحجة.', 'إتقان', ['صحح الفقرة وفسّر تعديلاتك', 'أعد كتابة الجملة بأسلوب أوضح'], ['عيادة الأخطاء', 'تحسين الأسلوب', 'مشروع تحليل نص', 'اختبار الإتقان']),
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $examples
+     * @param  array<int, string>  $topics
+     * @return array{title: string, description: string, difficulty: string, examples: array<int, string>, topics: array<int, string>}
+     */
+    private function module(
+        string $title,
+        string $description,
+        string $difficulty,
+        array $examples,
+        array $topics,
+    ): array {
+        return compact('title', 'description', 'difficulty', 'examples', 'topics');
+    }
+
+    /**
+     * @param  array{title: string, description: string, difficulty: string, examples: array<int, string>, topics: array<int, string>}  $module
+     * @return array<string, mixed>
+     */
+    private function lessonMetadata(array $module, string $topic, int $topicIndex): array
+    {
+        return [
+            'structural_placeholder' => false,
+            'difficulty' => $module['difficulty'],
+            'estimated_minutes' => 12 + (($topicIndex % 3) * 3),
+            'learning_objective' => "أن يفهم الطالب {$topic} ويطبقه في جملة جديدة مع تفسير السبب.",
+            'explanation' => $module['description'],
+            'examples' => $module['examples'],
+            'lesson_flow' => ['تهيئة قصيرة', 'شرح بصري', 'أمثلة محلولة', 'تدريب فوري', 'بطاقة خروج'],
+            'quick_practice' => [
+                "حدّد موضع {$topic} في مثال من اختيارك.",
+                "اكتب جملة تطبق {$topic} ثم فسّر العلامة أو العلاقة.",
+            ],
+            'artwork' => $module['difficulty'] === 'متقدم' || $module['difficulty'] === 'إتقان'
+                ? '/images/courses/wesam-nahw-parsing-lab.webp'
+                : '/images/courses/wesam-nahw-mastery-map.webp',
         ];
     }
 
@@ -443,6 +537,32 @@ class WesamGrammarAcademyProvisioner
                     $this->practiceQuestion('الفتحة هي علامة النصب الأصلية.', ['صحيح', 'خطأ'], 'A', 'الفتحة هي علامة النصب الأصلية في الاسم المفرد وجمع التكسير.', 'true_false'),
                     $this->practiceQuestion('ما الموقع الإعرابي لكلمة «العلمَ» في جملة: إنَّ العلمَ نورٌ؟', ['اسم إنَّ منصوب', 'خبر إنَّ مرفوع', 'فاعل مرفوع'], 'A', '«إنَّ» تنصب المبتدأ ويسمى اسمها، وترفع الخبر ويسمى خبرها.'),
                     $this->practiceQuestion('أي ترتيب يساعدك على الإعراب بطريقة صحيحة؟', ['العلامة ثم المعنى فقط', 'نوع الكلمة ثم موقعها ثم حكمها ثم علامتها', 'حفظ آخر الكلمة دون فهم'], 'B', 'الإعراب السليم يبدأ بالفهم وتحديد الوظيفة قبل اختيار العلامة.'),
+                ],
+            ],
+            [
+                'title' => 'تدريب النواسخ',
+                'description' => 'تدريب متقدم على المقارنة بين كان وإن وظن وتحديد أثر الناسخ بدقة.',
+                'duration' => 9,
+                'questions' => [
+                    $this->practiceQuestion('ما إعراب «الجوُّ» في جملة: كان الجوُّ معتدلًا؟', ['اسم كان مرفوع', 'خبر كان منصوب', 'فاعل مرفوع'], 'A', 'دخلت كان على الجملة الاسمية فبقي المبتدأ مرفوعًا وسُمّي اسم كان.'),
+                    $this->practiceQuestion('أي ضبط صحيح لجملة دخلت عليها إنَّ؟', ['إنَّ العلمُ نورًا', 'إنَّ العلمَ نورٌ', 'إنَّ العلمَ نورًا'], 'B', 'إنَّ تنصب اسمها «العلمَ» وترفع خبرها «نورٌ».'),
+                    $this->practiceQuestion('خبر كان منصوب، وخبر إنَّ مرفوع.', ['صحيح', 'خطأ'], 'A', 'يختلف أثر المجموعتين في الاسم والخبر، وهذه المقارنة مفتاح ضبطهما.', 'true_false'),
+                    $this->practiceQuestion('في «ظننتُ الطريقَ قريبًا» تعرب «قريبًا»:', ['حالًا', 'مفعولًا به ثانيًا', 'خبرًا مرفوعًا'], 'B', 'ظن تنصب مفعولين أصلهما المبتدأ والخبر: الطريقُ قريبٌ.'),
+                    $this->practiceQuestion('أي جملة تحتوي خبرًا شبه جملة لناسخ؟', ['كان الطالبُ في الفصلِ', 'إنَّ الطالبَ مجتهدٌ', 'صار الماءُ ثلجًا'], 'A', '«في الفصل» جار ومجرور في محل نصب خبر كان.'),
+                    $this->practiceQuestion('ما اسم إنَّ في جملة: إنَّ الصدقَ نجاةٌ؟', ['إنَّ', 'الصدقَ', 'نجاةٌ'], 'B', '«الصدقَ» اسم إنَّ منصوب بالفتحة.'),
+                ],
+            ],
+            [
+                'title' => 'تدريب التحليل المتقدم',
+                'description' => 'تدريب إتقان يربط المعنى بالتركيب في التوابع والمنصوبات والجمل المركبة.',
+                'duration' => 10,
+                'questions' => [
+                    $this->practiceQuestion('ما إعراب «مسرعًا» في: دخلَ الطالبُ مسرعًا؟', ['حال منصوب', 'مفعول به', 'نعت مرفوع'], 'A', '«مسرعًا» تبين هيئة الطالب وقت الدخول، فهي حال منصوب.'),
+                    $this->practiceQuestion('ما نوع التابع في: حضر الطالبُ المجتهدُ؟', ['نعت', 'بدل', 'توكيد'], 'A', '«المجتهد» وصف للطالب وتبعه في الرفع والتعريف، فهو نعت.'),
+                    $this->practiceQuestion('ما وظيفة «طلبًا» في: سافرتُ طلبًا للعلم؟', ['مفعول لأجله', 'مفعول مطلق', 'تمييز'], 'A', '«طلبًا» تبيّن سبب السفر، ولذلك هي مفعول لأجله منصوب.'),
+                    $this->practiceQuestion('يتبع النعت منعوته في الإعراب والتعريف والتنكير والعدد والجنس.', ['صحيح', 'خطأ'], 'A', 'المطابقة من أهم علامات اكتشاف النعت داخل الجملة.', 'true_false'),
+                    $this->practiceQuestion('في «ازداد الطالبُ علمًا» تعرب «علمًا»:', ['تمييزًا', 'حالًا', 'مفعولًا به'], 'A', '«علمًا» تزيل الإبهام عن الزيادة، فهي تمييز منصوب.'),
+                    $this->practiceQuestion('ما نوع التابع في: جاء أخوك محمدٌ؟', ['بدل', 'نعت', 'توكيد'], 'A', '«محمد» يوضح المقصود من «أخوك» ويمكن أن يحل محله، فيعرب بدلًا مرفوعًا.'),
                 ],
             ],
         ];

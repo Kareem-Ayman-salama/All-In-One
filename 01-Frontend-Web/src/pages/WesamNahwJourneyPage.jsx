@@ -30,7 +30,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { WESAM_COURSE_SLUG, wesamNahwJourney } from "../data/wesamNahwJourneyData";
 import { MarketplaceShell } from "./MarketplacePages";
 
-const stageIcons = [BookOpen, Map, Trophy];
+const stageIcons = [BookOpen, Map, FlaskConical, Trophy];
 const practiceStorageKey = "ain:wesam-nahw-practice:v1";
 
 function normalizeArabicAnswer(value) {
@@ -65,8 +65,8 @@ function DemoNotice() {
     <div className="nahw-demo-notice">
       <Sparkles aria-hidden="true" />
       <div>
-        <strong>نموذج عرض تجريبي للأستاذة وسام</strong>
-        <span>المحتوى والتقسيم قابلان للمراجعة والاعتماد قبل الإطلاق التعليمي النهائي.</span>
+        <strong>الوصول التجريبي مفتوح الآن</strong>
+        <span>جرّب الدرس ومعمل الإعراب والتدريبات، ثم سجّل مجانًا لحفظ تقدمك داخل حساب الطالب.</span>
       </div>
     </div>
   );
@@ -108,6 +108,47 @@ function ProgramOverview() {
   );
 }
 
+function AdvancedExperience() {
+  return (
+    <section className="nahw-advanced-experience" id="advanced-experience">
+      <div className="nahw-section-heading">
+        <span>منهج احترافي متدرج</span>
+        <h2>من معرفة القاعدة إلى تحليل النص والكتابة بوعي</h2>
+        <p>
+          لا يتوقف المسار عند أسئلة الحفظ؛ كل مرحلة تبني مهارة قابلة للقياس، ثم تربطها
+          بما قبلها في خرائط تركيبية وتطبيقات تحرير حقيقية.
+        </p>
+      </div>
+      <div className="nahw-advanced-visual">
+        <img
+          src="/images/courses/wesam-nahw-mastery-map.webp"
+          alt="خريطة بصرية متدرجة لرحلة تعلم النحو من التأسيس إلى الإتقان"
+          loading="lazy"
+        />
+        <div>
+          <Badge tone="primary">4 مراحل · 20 وحدة</Badge>
+          <h3>مسار واحد، لكن نقطة البداية تناسب مستوى كل طالب</h3>
+          <p>يتدرج المحتوى من أقسام الكلمة وبناء الجملة إلى النواسخ والتوابع والمنصوبات وتحليل الفقرات.</p>
+          <ul>
+            <li><CheckCircle2 /> شرح قصير مركز قبل كل تدريب</li>
+            <li><CheckCircle2 /> تفسير فوري للإجابة الصحيحة والخاطئة</li>
+            <li><CheckCircle2 /> قياس مستقل لكل مهارة نحوية</li>
+          </ul>
+        </div>
+      </div>
+      <div className="nahw-advanced-feature-grid">
+        {wesamNahwJourney.advancedFeatures.map((feature, index) => (
+          <article key={feature.title}>
+            <span>{String(index + 1).padStart(2, "0")}</span>
+            <h3>{feature.title}</h3>
+            <p>{feature.description}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function CurriculumJourney() {
   const [openStage, setOpenStage] = useState(wesamNahwJourney.stages[0].id);
 
@@ -115,7 +156,7 @@ function CurriculumJourney() {
     <section className="nahw-curriculum" id="curriculum">
       <div className="nahw-section-heading">
         <span>الخريطة التعليمية</span>
-        <h2>ثلاث مراحل واضحة من التأسيس إلى الإعراب</h2>
+        <h2>أربع مراحل واضحة من التأسيس إلى الإتقان</h2>
         <p>الوحدات قصيرة ومترابطة، ويمكن للأستاذة إعادة ترتيبها أو إضافة أمثلة وواجبات بسهولة.</p>
       </div>
       <div className="nahw-stage-list">
@@ -230,6 +271,14 @@ function ParsingLab() {
         <span>الميزة الرئيسية</span>
         <h2>معمل الإعراب التفاعلي</h2>
         <p>اختر كلمة من الجملة، ثم حدّد وظيفتها. تحصل على تفسير فوري يساعدك على التفكير لا التخمين.</p>
+      </div>
+      <div className="nahw-lab-artwork">
+        <img
+          src="/images/courses/wesam-nahw-parsing-lab.webp"
+          alt="تصور بصري لمعمل تحليل الجملة والعلاقات النحوية"
+          loading="lazy"
+        />
+        <div><BrainCircuit /><strong>فكّر في العلاقة قبل الحركة</strong><span>المعنى ← الوظيفة ← الحكم ← العلامة</span></div>
       </div>
       <div className="nahw-lab-shell">
         <header>
@@ -496,10 +545,10 @@ export function WesamNahwJourneyPage() {
   const { direction } = useLanguage();
 
   useEffect(() => {
-    document.title = "رحلة النحو مع وسام | تجربة تعليمية تفاعلية";
+    document.title = "رحلة النحو مع الأستاذة وسام | من التأسيس إلى الإتقان";
     const meta = document.querySelector('meta[name="description"]');
     if (meta) {
-      meta.content = "جرّب رحلة النحو التفاعلية مع الأستاذة وسام: 15 وحدة، معمل إعراب، و18 سؤالًا بتصحيح وشرح فوري.";
+      meta.content = "تعلّم النحو مع الأستاذة وسام في 20 وحدة و70 درسًا، مع معمل إعراب وتدريبات متدرجة وتصحيح وشرح فوري.";
     }
   }, []);
 
@@ -535,17 +584,18 @@ export function WesamNahwJourneyPage() {
           </div>
         </section>
         <nav className="nahw-local-nav" aria-label="أقسام العرض">
-          <a href="#overview">فكرة البرنامج</a><a href="#curriculum">خريطة المنهج</a><a href="#sample-lesson">نموذج الدرس</a><a href="#e3rab-lab">معمل الإعراب</a><a href="#practice">التدريبات</a><a href="#student-view">لوحة الطالب</a>
+          <a href="#overview">فكرة البرنامج</a><a href="#advanced-experience">لماذا المسار مختلف؟</a><a href="#curriculum">خريطة المنهج</a><a href="#sample-lesson">نموذج الدرس</a><a href="#e3rab-lab">معمل الإعراب</a><a href="#practice">التدريبات</a><a href="#student-view">لوحة الطالب</a>
         </nav>
         <ProgramOverview />
+        <AdvancedExperience />
         <CurriculumJourney />
         <SampleLesson />
         <ParsingLab />
         <PracticeStudio />
         <StudentPreview />
         <section className="nahw-final-cta">
-          <div><span><Sparkles /></span><h2>هذا هو التصور الأول للبرنامج</h2><p>بعد مراجعة الأستاذة وسام نثبت ترتيب الوحدات، نعتمد أسلوب الشرح، ونبدأ إدخال المحتوى الحقيقي درسًا بعد درس.</p></div>
-          <Button as={Link} to={`/courses/${WESAM_COURSE_SLUG}`}>العودة إلى صفحة الكورس <ArrowLeft /></Button>
+          <div><span><Sparkles /></span><h2>ابدأ رحلة النحو من مستواك الحالي</h2><p>الكورس مجاني ومتاح بالتعلّم الذاتي. أنشئ حساب طالب لتحفظ نتائج التدريبات وتتابع تقدمك حتى شهادة الإتمام.</p></div>
+          <Button as={Link} to={`/courses/${WESAM_COURSE_SLUG}`}>عرض الكورس والانضمام مجانًا <ArrowLeft /></Button>
         </section>
       </main>
     </MarketplaceShell>

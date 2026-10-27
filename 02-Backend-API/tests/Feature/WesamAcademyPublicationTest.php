@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\CourseBatch;
+use App\Models\CourseLesson;
+use App\Models\CourseModule;
 use App\Models\Organization;
 use App\Models\Quiz;
 use App\Models\User;
@@ -50,7 +52,6 @@ class WesamAcademyPublicationTest extends TestCase
             'capacity' => null,
             'status' => 'open',
         ]);
-
         $organization = Organization::query()
             ->where('slug', WesamGrammarAcademyProvisioner::SLUG)
             ->firstOrFail();
@@ -60,6 +61,8 @@ class WesamAcademyPublicationTest extends TestCase
         $course = Course::query()
             ->where('organization_id', $organization->id)
             ->firstOrFail();
+        $this->assertSame(20, CourseModule::query()->where('course_id', $course->id)->where('status', 'published')->count());
+        $this->assertSame(70, CourseLesson::query()->where('course_id', $course->id)->where('status', 'published')->count());
         $batch = CourseBatch::query()
             ->where('course_id', $course->id)
             ->firstOrFail();

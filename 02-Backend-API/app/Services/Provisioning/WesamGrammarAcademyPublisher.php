@@ -7,6 +7,8 @@ use App\Domain\Marketplace\Enums\CourseStatus;
 use App\Models\Category;
 use App\Models\Course;
 use App\Models\CourseBatch;
+use App\Models\CourseLesson;
+use App\Models\CourseModule;
 use App\Models\Organization;
 use App\Services\Operations\OperationRecorder;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +87,17 @@ class WesamGrammarAcademyPublisher
                 'moderation_note' => 'Published as a free recorded course by the platform provisioning workflow.',
                 'published_at' => $course->published_at ?? now(),
             ]);
+            CourseModule::query()
+                ->where('organization_id', $organization->id)
+                ->where('course_id', $course->id)
+                ->update(['status' => 'published']);
+            CourseLesson::query()
+                ->where('organization_id', $organization->id)
+                ->where('course_id', $course->id)
+                ->update([
+                    'status' => 'published',
+                    'published_at' => now(),
+                ]);
             $batch->update([
                 'start_date' => null,
                 'end_date' => null,
@@ -122,6 +135,8 @@ class WesamGrammarAcademyPublisher
                 'courseStatus' => CourseStatus::Published->value,
                 'batchStatus' => BatchStatus::Open->value,
                 'enrollment' => 'open_unlimited',
+                'modules' => CourseModule::query()->where('course_id', $course->id)->count(),
+                'lessons' => CourseLesson::query()->where('course_id', $course->id)->count(),
             ];
         }, attempts: 3);
     }

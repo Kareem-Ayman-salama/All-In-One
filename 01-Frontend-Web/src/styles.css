@@ -12844,6 +12844,7 @@ label,
 }
 
 .nahw-program-overview,
+.nahw-advanced-experience,
 .nahw-curriculum,
 .nahw-sample-lesson,
 .nahw-lab-section,
@@ -12927,6 +12928,58 @@ label,
 .nahw-method-grid svg { width: 22px; }
 .nahw-method-grid h3 { margin: 0 0 7px; font-size: 1.08rem; }
 .nahw-method-grid p { margin: 0; color: var(--nahw-muted); font-size: .86rem; line-height: 1.75; }
+
+.nahw-advanced-visual {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, .75fr);
+  overflow: hidden;
+  background: #0d2947;
+  border: 1px solid #224b72;
+  border-radius: 24px;
+  box-shadow: 0 22px 60px rgba(15, 42, 67, .16);
+}
+
+.nahw-advanced-visual > img {
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  object-fit: cover;
+}
+
+.nahw-advanced-visual > div {
+  display: flex;
+  padding: 34px;
+  flex-direction: column;
+  justify-content: center;
+  color: #fff;
+}
+
+.nahw-advanced-visual h3 { margin: 17px 0 10px; color: #fff; font-size: 1.55rem; line-height: 1.55; }
+.nahw-advanced-visual p { margin: 0; color: #c8d9e8; line-height: 1.8; }
+.nahw-advanced-visual ul { display: grid; gap: 10px; margin: 22px 0 0; padding: 0; list-style: none; }
+.nahw-advanced-visual li { display: flex; align-items: center; gap: 8px; color: #e8f2fa; font-size: .84rem; }
+.nahw-advanced-visual li svg { width: 17px; color: #67e8c6; flex: 0 0 auto; }
+
+.nahw-advanced-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  margin-top: 16px;
+}
+
+.nahw-advanced-feature-grid article {
+  position: relative;
+  min-height: 185px;
+  padding: 22px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--nahw-line);
+  border-radius: 18px;
+}
+
+.nahw-advanced-feature-grid article > span { color: #b45309; font-size: .72rem; font-weight: 900; letter-spacing: .08em; }
+.nahw-advanced-feature-grid h3 { margin: 15px 0 7px; color: var(--nahw-ink); font-size: 1.04rem; }
+.nahw-advanced-feature-grid p { margin: 0; color: var(--nahw-muted); font-size: .8rem; line-height: 1.75; }
 
 .nahw-stage-list { display: grid; gap: 16px; }
 .nahw-stage { overflow: hidden; background: #fff; border: 1px solid var(--nahw-line); border-radius: 22px; box-shadow: 0 8px 24px rgba(15, 42, 67, .05); }
@@ -13019,6 +13072,11 @@ label,
 .nahw-example-grid .predicate { color: #047857; background: #d1fae5; }
 
 .nahw-lab-shell { max-width: 920px; margin: 0 auto; padding: 28px; background: linear-gradient(180deg, #fff, #f8fbfe); border: 1px solid var(--nahw-line); border-radius: 24px; box-shadow: 0 18px 55px rgba(15, 42, 67, .09); }
+.nahw-lab-artwork { position: relative; max-width: 920px; margin: 0 auto 16px; overflow: hidden; border-radius: 24px; }
+.nahw-lab-artwork img { display: block; width: 100%; max-height: 430px; object-fit: cover; }
+.nahw-lab-artwork > div { position: absolute; inset: auto 18px 18px 18px; display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; padding: 14px 16px; color: #fff; background: rgba(7, 28, 49, .88); border: 1px solid rgba(255, 255, 255, .18); border-radius: 15px; backdrop-filter: blur(10px); }
+.nahw-lab-artwork > div svg { grid-row: 1 / 3; width: 27px; color: #67e8c6; }
+.nahw-lab-artwork > div span { color: #c8d9e8; font-size: .74rem; }
 .nahw-lab-shell > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nahw-lab-shell > header > div { display: flex; align-items: center; gap: 11px; }
 .nahw-lab-shell > header svg { width: 36px; padding: 8px; color: #fff; background: #7c3aed; border-radius: 11px; }
@@ -13317,6 +13375,38 @@ label,
 .nahw-final-cta p { max-width: 760px; margin: 0; color: #dcecff; line-height: 1.75; }
 .nahw-final-cta .btn { flex: 0 0 auto; color: #123b67; background: #fff; }
 
+@keyframes nahw-card-enter {
+  from { opacity: 0; transform: translateY(16px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes nahw-float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes nahw-image-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nahw-floating-card { animation: nahw-float-soft 4.8s ease-in-out infinite; }
+  .nahw-floating-card.points { animation-delay: -2.1s; }
+  .nahw-stage.is-open .nahw-unit-card,
+  .nahw-advanced-feature-grid article { animation: nahw-card-enter .5s ease both; }
+  .nahw-stage.is-open .nahw-unit-card:nth-child(2),
+  .nahw-advanced-feature-grid article:nth-child(2) { animation-delay: .06s; }
+  .nahw-stage.is-open .nahw-unit-card:nth-child(3),
+  .nahw-advanced-feature-grid article:nth-child(3) { animation-delay: .12s; }
+  .nahw-stage.is-open .nahw-unit-card:nth-child(4),
+  .nahw-advanced-feature-grid article:nth-child(4) { animation-delay: .18s; }
+  .nahw-stage.is-open .nahw-unit-card:nth-child(5),
+  .nahw-advanced-feature-grid article:nth-child(5) { animation-delay: .24s; }
+  .nahw-advanced-feature-grid article:nth-child(6) { animation-delay: .3s; }
+  .nahw-lab-artwork img { animation: nahw-image-breathe 12s ease-in-out infinite; }
+}
+
 :root[data-theme="dark"] .nahw-journey-page {
   --nahw-ink: #e5eef7;
   --nahw-muted: #9eb0c1;
@@ -13325,6 +13415,7 @@ label,
 
 :root[data-theme="dark"] .nahw-hero,
 :root[data-theme="dark"] .nahw-method-grid article,
+:root[data-theme="dark"] .nahw-advanced-feature-grid article,
 :root[data-theme="dark"] .nahw-unit-card,
 :root[data-theme="dark"] .nahw-dashboard-demo { background: #111c29; }
 
@@ -13367,6 +13458,9 @@ label,
   .nahw-floating-card.points { inset-inline-end: 2%; }
   .nahw-facts-grid,
   .nahw-method-grid { grid-template-columns: repeat(2, 1fr); }
+  .nahw-advanced-visual { grid-template-columns: 1fr; }
+  .nahw-advanced-visual > img { min-height: 280px; max-height: 390px; }
+  .nahw-advanced-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nahw-units-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nahw-lesson-board { grid-template-columns: 1fr; }
   .nahw-lesson-steps ol { grid-template-columns: repeat(4, minmax(110px, 1fr)); overflow-x: auto; }
@@ -13392,8 +13486,27 @@ label,
   .nahw-hero-visual { min-height: 360px; transform: scale(.91); transform-origin: center top; }
   .nahw-book-cover { width: 245px; }
   .nahw-floating-card { min-width: 115px; padding: 11px; }
-  .nahw-local-nav { top: 66px; width: 100%; border-radius: 13px; }
+  .nahw-local-nav {
+    top: 66px;
+    width: calc(100% + 20px);
+    max-width: none;
+    margin-inline: -10px;
+    padding-inline: 10px;
+    border-inline: 0;
+    border-radius: 0;
+    scroll-behavior: smooth;
+    scroll-snap-type: inline proximity;
+    scrollbar-width: none;
+  }
+  .nahw-local-nav a {
+    flex: 0 0 auto;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    scroll-snap-align: center;
+  }
   .nahw-program-overview,
+  .nahw-advanced-experience,
   .nahw-curriculum,
   .nahw-sample-lesson,
   .nahw-lab-section,
@@ -13401,13 +13514,59 @@ label,
   .nahw-student-preview { padding-top: 72px; }
   .nahw-facts-grid,
   .nahw-method-grid,
+  .nahw-advanced-feature-grid,
   .nahw-units-grid,
   .nahw-prompt-grid,
   .nahw-dashboard-grid { grid-template-columns: 1fr; }
+
+  .nahw-facts-grid,
+  .nahw-method-grid,
+  .nahw-advanced-feature-grid,
+  .nahw-units-grid,
+  .nahw-dashboard-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    justify-content: start;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-behavior: smooth;
+    scroll-snap-type: inline mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nahw-facts-grid::-webkit-scrollbar,
+  .nahw-method-grid::-webkit-scrollbar,
+  .nahw-advanced-feature-grid::-webkit-scrollbar,
+  .nahw-units-grid::-webkit-scrollbar,
+  .nahw-dashboard-grid::-webkit-scrollbar,
+  .nahw-local-nav::-webkit-scrollbar,
+  .nahw-practice-tracks::-webkit-scrollbar { display: none; }
+
+  .nahw-facts-grid { grid-auto-columns: minmax(148px, 44vw); margin-inline: -10px; padding: 2px 10px 8px; }
+  .nahw-method-grid { grid-auto-columns: minmax(245px, 76vw); margin-inline: -10px; padding: 2px 10px 10px; }
+  .nahw-advanced-feature-grid { grid-auto-columns: minmax(250px, 80vw); margin-inline: -10px; padding: 2px 10px 10px; }
+  .nahw-units-grid { grid-auto-columns: minmax(255px, 82vw); padding: 16px; }
+  .nahw-dashboard-grid { grid-auto-columns: minmax(245px, 80vw); margin-inline: -17px; padding: 0 17px 8px; }
+
+  .nahw-facts-grid > *,
+  .nahw-method-grid > *,
+  .nahw-advanced-feature-grid > *,
+  .nahw-units-grid > *,
+  .nahw-dashboard-grid > * { scroll-snap-align: start; }
+
+  .nahw-method-grid article,
+  .nahw-advanced-feature-grid article { min-height: 190px; }
+  .nahw-dashboard-grid > article { min-height: 180px; }
+  .nahw-next-lesson { min-width: 80vw; }
   .nahw-stage-header { grid-template-columns: auto 1fr auto; gap: 10px; }
   .nahw-stage-number,
   .nahw-stage-count { display: none; }
   .nahw-stage-title small { font-size: .72rem; }
+  .nahw-advanced-visual > div { padding: 24px 20px; }
+  .nahw-advanced-visual > img { min-height: 220px; }
+  .nahw-lab-artwork > div { position: static; border-radius: 0; }
   .nahw-unit-card { min-height: 270px; }
   .nahw-lesson-content,
   .nahw-lab-shell,
