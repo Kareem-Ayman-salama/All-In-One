@@ -609,9 +609,9 @@ async function runE2ETests() {
       }));
       assert(
         grammarPracticeErrors.length === 0
-          && practiceLayout.tracks === 3
+          && practiceLayout.tracks === 5
           && practiceLayout.question.includes("كتبَ"),
-        "/courses/:slug/journey renders the three interactive practice tracks"
+        "/courses/:slug/journey renders the five interactive practice tracks"
       );
       assert(
         practiceLayout.doc <= practiceLayout.inner && practiceLayout.body <= practiceLayout.inner,
