@@ -10,6 +10,9 @@ export const wesamNahwJourney = {
   unitsCount: 20,
   lessonsCount: 70,
   activitiesCount: 154,
+  questionsCount: 60,
+  videosCount: 4,
+  resourcesCount: 2,
   stages: [
     {
       id: "foundation",
@@ -240,6 +243,80 @@ export const wesamNahwJourney = {
       description: "تُمنح بعد إكمال المسار واجتياز التقييمات المطلوبة، وليس بمجرد مشاهدة الدروس."
     }
   ],
+  learningStudio: {
+    title: "استوديو التعلّم",
+    description:
+      "شاهد ملخصات الوحدات، احفظ موضع التوقف، ثم انتقل مباشرة إلى ملف المذاكرة أو الاختبار المناسب.",
+    completionThreshold: 85,
+    videos: [
+      {
+        id: "why-grammar",
+        unit: 1,
+        title: "لماذا نتعلم النحو؟",
+        description: "مدخل بصري يربط الحركة بالمعنى ويعرّف الطالب بأسئلة التحليل الأولى.",
+        duration: "00:16",
+        durationSeconds: 16,
+        src: "/resources/nahw/01-why-grammar.mp4",
+        poster: "/images/courses/wesam-nahw-mastery-map.webp",
+        level: "تأسيسي"
+      },
+      {
+        id: "word-types",
+        unit: 2,
+        title: "أقسام الكلمة",
+        description: "تعرّف إلى الاسم والفعل والحرف من خلال التعريف والسياق والتطبيق.",
+        duration: "00:16",
+        durationSeconds: 16,
+        src: "/resources/nahw/02-word-types.mp4",
+        poster: "/images/courses/wesam-nahw-parsing-lab.webp",
+        level: "تأسيسي"
+      },
+      {
+        id: "noun-verb-signs",
+        unit: 3,
+        title: "علامات الاسم والفعل",
+        description: "أدلة تحقق تساعد الطالب على تصنيف الكلمة دون حفظ معزول عن المعنى.",
+        duration: "00:16",
+        durationSeconds: 16,
+        src: "/resources/nahw/03-noun-verb-signs.mp4",
+        poster: "/images/courses/wesam-nahw-mastery-map.webp",
+        level: "تأسيسي"
+      },
+      {
+        id: "number-forms",
+        unit: 4,
+        title: "المفرد والمثنى والجمع",
+        description: "ملخص سريع يوضح تغير بنية الكلمة وعلامتها باختلاف العدد.",
+        duration: "00:16",
+        durationSeconds: 16,
+        src: "/resources/nahw/04-number-forms.mp4",
+        poster: "/images/courses/wesam-nahw-parsing-lab.webp",
+        level: "تأسيسي"
+      }
+    ],
+    resources: [
+      {
+        id: "foundations-guide",
+        title: "دليل التأسيس في النحو",
+        description: "8 صفحات من الملخصات البصرية والأمثلة المحلولة وخطة المراجعة.",
+        href: "/resources/nahw/wesam-nahw-foundations-study-guide.pdf",
+        type: "PDF",
+        pages: 8,
+        size: "64 KB",
+        tone: "blue"
+      },
+      {
+        id: "foundations-workbook",
+        title: "كتاب تدريبات التأسيس",
+        description: "36 سؤالًا في ستة مستويات، مع مفتاح إجابة وتقييم للأسئلة التحليلية.",
+        href: "/resources/nahw/wesam-nahw-foundations-workbook.pdf",
+        type: "PDF",
+        pages: 9,
+        size: "67 KB",
+        tone: "gold"
+      }
+    ]
+  },
   sampleLesson: {
     eyebrow: "نموذج من الوحدة السادسة",
     title: "المبتدأ والخبر",
@@ -587,6 +664,311 @@ export const wesamNahwJourney = {
           acceptedAnswers: ["بدل", "بدل مطابق", "عطف بيان"],
           correctAnswer: "بدل",
           explanation: "«محمد» يوضح المقصود من «أخوك» ويمكن أن يحل محله، فيعرب بدلًا مرفوعًا."
+        }
+      ]
+    },
+    {
+      id: "number-forms",
+      title: "المثنى والجمع",
+      level: "متوسط",
+      duration: "8 دقائق",
+      description: "اختر العلامة الصحيحة للمثنى وجمعي المذكر والمؤنث السالمين.",
+      lesson: {
+        rule: "يرفع المثنى بالألف وينصب ويجر بالياء، ويرفع جمع المذكر السالم بالواو وينصب ويجر بالياء، ويُنصب جمع المؤنث السالم بالكسرة.",
+        example: "حضر المعلمانِ، ورأيت المعلمينِ، وسلمت على المعلمينِ."
+      },
+      questions: [
+        {
+          id: "number-1",
+          type: "choice",
+          prompt: "علامة رفع «الطالبانِ» في: الطالبانِ مجتهدانِ هي:",
+          options: ["الضمة", "الألف", "الياء"],
+          correctAnswer: "الألف",
+          explanation: "المثنى يرفع بالألف، وتبقى النون عوضًا عن التنوين في المفرد."
+        },
+        {
+          id: "number-2",
+          type: "choice",
+          prompt: "اختر الضبط الصحيح: شاهدتُ ____ في المعمل.",
+          options: ["المهندسانِ", "المهندسَيْنِ", "المهندسونَ"],
+          correctAnswer: "المهندسَيْنِ",
+          explanation: "الكلمة مفعول به منصوب، والمثنى ينصب بالياء."
+        },
+        {
+          id: "number-3",
+          type: "choice",
+          prompt: "ما علامة رفع «المعلمونَ» في: حضر المعلمونَ؟",
+          options: ["الواو", "الألف", "الضمة"],
+          correctAnswer: "الواو",
+          explanation: "جمع المذكر السالم يرفع بالواو."
+        },
+        {
+          id: "number-4",
+          type: "boolean",
+          prompt: "جمع المؤنث السالم يُنصب بالكسرة نيابةً عن الفتحة.",
+          options: ["صحيح", "خطأ"],
+          correctAnswer: "صحيح",
+          explanation: "هذه إحدى العلامات الفرعية المميزة لجمع المؤنث السالم."
+        },
+        {
+          id: "number-5",
+          type: "choice",
+          prompt: "ما الإعراب الأدق لـ«المعلماتِ» في: كرّمتُ المعلماتِ؟",
+          options: ["فاعل مرفوع", "مفعول به منصوب بالكسرة", "اسم مجرور بالكسرة"],
+          correctAnswer: "مفعول به منصوب بالكسرة",
+          explanation: "وقع التكريم على المعلمات، فهي مفعول به منصوب وعلامة نصبه الكسرة لأنها جمع مؤنث سالم."
+        },
+        {
+          id: "number-6",
+          type: "text",
+          prompt: "اكتب علامة جر جمع المذكر السالم.",
+          acceptedAnswers: ["الياء", "ياء"],
+          correctAnswer: "الياء",
+          explanation: "جمع المذكر السالم ينصب ويجر بالياء."
+        }
+      ]
+    },
+    {
+      id: "verbal-sentence",
+      title: "الجملة الفعلية",
+      level: "متوسط",
+      duration: "9 دقائق",
+      description: "حلّل الفعل والفاعل والمفعول به مع الجمل المبنية للمعلوم والمجهول.",
+      lesson: {
+        rule: "ابدأ بالفعل، واسأل من قام به لتحديد الفاعل، ثم اسأل ما الذي وقع عليه الفعل لتحديد المفعول به.",
+        example: "زرعَ الفلاحُ الأرضَ: زرع فعل، الفلاح فاعل، الأرض مفعول به."
+      },
+      questions: [
+        {
+          id: "verbal-1",
+          type: "choice",
+          prompt: "ما الفاعل في: شرحَ المعلمُ الدرسَ؟",
+          options: ["شرحَ", "المعلمُ", "الدرسَ"],
+          correctAnswer: "المعلمُ",
+          explanation: "المعلم هو الذي قام بفعل الشرح، لذلك هو الفاعل."
+        },
+        {
+          id: "verbal-2",
+          type: "choice",
+          prompt: "ما المفعول به في: حفظَ الطالبُ القصيدةَ؟",
+          options: ["الطالبُ", "القصيدةَ", "حفظَ"],
+          correctAnswer: "القصيدةَ",
+          explanation: "وقع فعل الحفظ على القصيدة، فهي مفعول به منصوب."
+        },
+        {
+          id: "verbal-3",
+          type: "boolean",
+          prompt: "قد تتكون الجملة الفعلية من فعل وفاعل فقط إذا كان الفعل لازمًا.",
+          options: ["صحيح", "خطأ"],
+          correctAnswer: "صحيح",
+          explanation: "الفعل اللازم يكتفي بفاعله ولا يحتاج إلى مفعول به."
+        },
+        {
+          id: "verbal-4",
+          type: "choice",
+          prompt: "في «كُتِبَ الدرسُ» تعرب «الدرسُ»:",
+          options: ["فاعلًا", "نائب فاعل", "مفعولًا به"],
+          correctAnswer: "نائب فاعل",
+          explanation: "عند بناء الفعل للمجهول يُحذف الفاعل وينوب المفعول به عنه فيُرفع."
+        },
+        {
+          id: "verbal-5",
+          type: "choice",
+          prompt: "أي جملة تحتوي فعلًا لازمًا؟",
+          options: ["نامَ الطفلُ", "قرأَ الطالبُ الكتابَ", "فتحَ الحارسُ البابَ"],
+          correctAnswer: "نامَ الطفلُ",
+          explanation: "فعل النوم اكتفى بالفاعل ولم يتعد إلى مفعول به."
+        },
+        {
+          id: "verbal-6",
+          type: "text",
+          prompt: "اكتب وظيفة «الأرضَ» في: زرعَ الفلاحُ الأرضَ.",
+          acceptedAnswers: ["مفعول به", "مفعول به منصوب"],
+          correctAnswer: "مفعول به منصوب",
+          explanation: "الأرض هي التي وقع عليها فعل الزراعة."
+        }
+      ]
+    },
+    {
+      id: "prepositions-addition",
+      title: "الجر والإضافة",
+      level: "متوسط",
+      duration: "9 دقائق",
+      description: "ميّز الاسم المجرور بحرف الجر من المضاف إليه داخل التركيب.",
+      lesson: {
+        rule: "يجر الاسم بحرف جر أو بالإضافة. في الإضافة يأتي المضاف أولًا ثم المضاف إليه مجرورًا دون حرف جر بينهما.",
+        example: "ذهبت إلى المدرسةِ: المدرسة اسم مجرور بحرف الجر. بابُ المدرسةِ: المدرسة مضاف إليه مجرور."
+      },
+      questions: [
+        {
+          id: "preposition-1",
+          type: "choice",
+          prompt: "ما سبب جر «الحديقةِ» في: جلستُ في الحديقةِ؟",
+          options: ["الإضافة", "حرف الجر", "التبعية"],
+          correctAnswer: "حرف الجر",
+          explanation: "سبق الاسم حرف الجر «في»، ولذلك جُر بالكسرة."
+        },
+        {
+          id: "preposition-2",
+          type: "choice",
+          prompt: "ما إعراب «الطالبِ» في: كتابُ الطالبِ جديدٌ؟",
+          options: ["مضاف إليه مجرور", "نعت مجرور", "مفعول به"],
+          correctAnswer: "مضاف إليه مجرور",
+          explanation: "التركيب «كتاب الطالب» إضافة، والطالب مضاف إليه مجرور."
+        },
+        {
+          id: "preposition-3",
+          type: "boolean",
+          prompt: "يقبل المضاف دخول أل والتنوين دائمًا.",
+          options: ["صحيح", "خطأ"],
+          correctAnswer: "خطأ",
+          explanation: "المضاف لا يقبل التنوين، ولا تدخل عليه أل إذا كان تعريفه بالمضاف إليه."
+        },
+        {
+          id: "preposition-4",
+          type: "choice",
+          prompt: "أي تركيب إضافة؟",
+          options: ["البيتُ الكبيرُ", "بابُ البيتِ", "في البيتِ"],
+          correctAnswer: "بابُ البيتِ",
+          explanation: "«باب» مضاف و«البيت» مضاف إليه مجرور."
+        },
+        {
+          id: "preposition-5",
+          type: "choice",
+          prompt: "في «مررتُ بمعلمي المدرسةِ» علامة جر «معلمي» هي:",
+          options: ["الكسرة", "الياء", "الفتحة"],
+          correctAnswer: "الياء",
+          explanation: "«معلمي» اسم مجرور بالباء وعلامة جره الياء لأنه جمع مذكر سالم، وحذفت النون للإضافة."
+        },
+        {
+          id: "preposition-6",
+          type: "text",
+          prompt: "اكتب إعراب «العلمِ» في: طالبُ العلمِ مجتهدٌ.",
+          acceptedAnswers: ["مضاف إليه", "مضاف إليه مجرور"],
+          correctAnswer: "مضاف إليه مجرور",
+          explanation: "«طالب العلم» تركيب إضافي، والعلم مضاف إليه مجرور."
+        }
+      ]
+    },
+    {
+      id: "followers",
+      title: "التوابع",
+      level: "متقدم",
+      duration: "10 دقائق",
+      description: "فرّق بين النعت والعطف والتوكيد والبدل من خلال العلاقة والسياق.",
+      lesson: {
+        rule: "التابع يشارك متبوعه في الإعراب، لكن نوع العلاقة يحدد هل هو نعت أو عطف أو توكيد أو بدل.",
+        example: "جاء الطالبُ المجتهدُ: المجتهد نعت. جاء أخوك محمدٌ: محمد بدل."
+      },
+      questions: [
+        {
+          id: "followers-1",
+          type: "choice",
+          prompt: "ما نوع التابع في: قرأتُ الكتابَ المفيدَ؟",
+          options: ["نعت", "بدل", "توكيد"],
+          correctAnswer: "نعت",
+          explanation: "«المفيد» وصف للكتاب ووافقه في التعريف والنصب والإفراد."
+        },
+        {
+          id: "followers-2",
+          type: "choice",
+          prompt: "ما نوع التابع في: حضر المديرُ والموظفونَ؟",
+          options: ["عطف", "نعت", "بدل"],
+          correctAnswer: "عطف",
+          explanation: "الواو حرف عطف، والموظفون معطوف مرفوع."
+        },
+        {
+          id: "followers-3",
+          type: "choice",
+          prompt: "ما نوع التابع في: نجح الطلابُ كلُّهم؟",
+          options: ["توكيد معنوي", "بدل", "نعت"],
+          correctAnswer: "توكيد معنوي",
+          explanation: "«كلهم» تؤكد شمول الحكم لجميع الطلاب."
+        },
+        {
+          id: "followers-4",
+          type: "boolean",
+          prompt: "يتبع البدل المبدل منه في الإعراب ويمكن أن يحل محله غالبًا.",
+          options: ["صحيح", "خطأ"],
+          correctAnswer: "صحيح",
+          explanation: "هذه خاصية أساسية تساعد على تمييز البدل."
+        },
+        {
+          id: "followers-5",
+          type: "choice",
+          prompt: "في «أعجبني الشاعرُ شعرُه» تعرب «شعرُه»:",
+          options: ["بدل اشتمال", "بدل بعض من كل", "نعت"],
+          correctAnswer: "بدل اشتمال",
+          explanation: "الشعر معنى يشتمل عليه الشاعر وليس جزءًا ماديًا منه."
+        },
+        {
+          id: "followers-6",
+          type: "text",
+          prompt: "اكتب نوع التابع في: قرأتُ القصةَ نصفَها.",
+          acceptedAnswers: ["بدل بعض من كل", "بدل البعض من الكل"],
+          correctAnswer: "بدل بعض من كل",
+          explanation: "النصف جزء حقيقي من القصة واتصل به ضمير يعود إلى المبدل منه."
+        }
+      ]
+    },
+    {
+      id: "editing-mastery",
+      title: "تحرير النص",
+      level: "إتقان+",
+      duration: "12 دقيقة",
+      description: "صحح فقرة مركبة واربط التعديل بالمعنى والعلاقة النحوية.",
+      lesson: {
+        rule: "التحرير النحوي لا يغيّر الحركة فقط؛ بل يراجع العلاقة بين الكلمات، وتماسك الضمائر، وموقع الجمل، وسلامة المعنى.",
+        example: "إنَّ الطالبَ المجتهدَ يراجعُ دروسَه يوميًا، لذلك كانت نتائجُه مرتفعةً."
+      },
+      questions: [
+        {
+          id: "editing-1",
+          type: "choice",
+          prompt: "اختر الجملة المضبوطة:",
+          options: ["إنَّ الطالبُ مجتهدًا", "إنَّ الطالبَ مجتهدٌ", "إنَّ الطالبَ مجتهدًا"],
+          correctAnswer: "إنَّ الطالبَ مجتهدٌ",
+          explanation: "إنَّ تنصب الاسم وترفع الخبر."
+        },
+        {
+          id: "editing-2",
+          type: "choice",
+          prompt: "اختر التصحيح الأنسب: كان المعلمونَ حاضرونَ.",
+          options: ["كان المعلمونَ حاضرينَ", "كان المعلمينَ حاضرونَ", "كان المعلمينَ حاضرينَ"],
+          correctAnswer: "كان المعلمونَ حاضرينَ",
+          explanation: "اسم كان مرفوع بالواو، وخبرها منصوب بالياء لأنهما جمع مذكر سالم."
+        },
+        {
+          id: "editing-3",
+          type: "choice",
+          prompt: "في «عاد الطفلُ مبتسمًا» لماذا نصبت «مبتسمًا»؟",
+          options: ["لأنها مفعول به", "لأنها حال تبين الهيئة", "لأنها خبر"],
+          correctAnswer: "لأنها حال تبين الهيئة",
+          explanation: "الحال وصف نكرة منصوب يبين هيئة صاحبه وقت وقوع الفعل."
+        },
+        {
+          id: "editing-4",
+          type: "boolean",
+          prompt: "سلامة العلامة الإعرابية تكفي للحكم بأن الجملة جيدة الأسلوب والمعنى.",
+          options: ["صحيح", "خطأ"],
+          correctAnswer: "خطأ",
+          explanation: "قد تكون العلامات صحيحة لكن الإحالة أو الترتيب أو اختيار الكلمات يضعف المعنى."
+        },
+        {
+          id: "editing-5",
+          type: "choice",
+          prompt: "أي تعديل يزيل غموض الضمير في: قابل أحمدُ خالدًا بعد خروجه؟",
+          options: ["قابل أحمد خالدًا بعد الخروج", "بعد خروج أحمد، قابل خالدًا", "قابل أحمدُ خالدًا سريعًا"],
+          correctAnswer: "بعد خروج أحمد، قابل خالدًا",
+          explanation: "التصريح بمرجع الضمير يزيل احتمال عودته إلى أحمد أو خالد."
+        },
+        {
+          id: "editing-6",
+          type: "text",
+          prompt: "صحح الكلمة الأخيرة فقط: صار الماءُ ثلجٌ.",
+          acceptedAnswers: ["ثلجًا", "ثلجا"],
+          correctAnswer: "ثلجًا",
+          explanation: "خبر صار منصوب، وعلامة نصبه الفتحة."
         }
       ]
     }

@@ -24,6 +24,14 @@ class WesamAcademyProvisioningTest extends TestCase
         $service = app(WesamGrammarAcademyProvisioner::class);
 
         $first = $service->provision('wesam@ainplatform.com', Str::password(24), true);
+        $managedLesson = CourseLesson::query()
+            ->where('course_id', $first['courseId'])
+            ->orderBy('course_module_id')
+            ->orderBy('sort_order')
+            ->firstOrFail();
+        $managedMetadata = $managedLesson->metadata;
+        $managedMetadata['explanation'] = 'شرح مخصص احتفظت به الأستاذة وسام.';
+        $managedLesson->update(['metadata' => $managedMetadata]);
         $second = $service->provision('wesam@ainplatform.com', null);
 
         $organization = Organization::query()->where('slug', WesamGrammarAcademyProvisioner::SLUG)->firstOrFail();
@@ -45,9 +53,9 @@ class WesamAcademyProvisioningTest extends TestCase
         ]);
         $this->assertSame(20, CourseModule::query()->where('organization_id', $organization->id)->count());
         $this->assertSame(70, CourseLesson::query()->where('organization_id', $organization->id)->count());
-        $this->assertSame(5, $first['practiceQuizzes']);
-        $this->assertDatabaseCount('quizzes', 5);
-        $this->assertDatabaseCount('quiz_questions', 30);
+        $this->assertSame(10, $first['practiceQuizzes']);
+        $this->assertDatabaseCount('quizzes', 10);
+        $this->assertDatabaseCount('quiz_questions', 60);
         $this->assertDatabaseMissing('course_lessons', [
             'organization_id' => $organization->id,
             'type' => 'placeholder',
@@ -58,6 +66,23 @@ class WesamAcademyProvisioningTest extends TestCase
             'is_published' => true,
             'passing_score' => 70,
         ]);
+        $this->assertDatabaseHas('quizzes', [
+            'organization_id' => $organization->id,
+            'title_ar' => 'تدريب تحرير النص',
+            'is_published' => true,
+            'passing_score' => 80,
+            'max_attempts' => 3,
+        ]);
+        $firstLesson = CourseLesson::query()
+            ->where('organization_id', $organization->id)
+            ->orderBy('course_module_id')
+            ->orderBy('sort_order')
+            ->firstOrFail();
+        $this->assertSame('video', $firstLesson->type);
+        $this->assertSame('/resources/nahw/01-why-grammar.mp4', $firstLesson->metadata['video']['url']);
+        $this->assertFalse($firstLesson->metadata['video']['allow_download']);
+        $this->assertCount(2, $firstLesson->metadata['resources']);
+        $this->assertSame('شرح مخصص احتفظت به الأستاذة وسام.', $firstLesson->metadata['explanation']);
         $this->assertDatabaseHas('rooms', ['organization_id' => $organization->id, 'name' => 'غرفة أكاديمية النحو']);
         $this->assertDatabaseHas('course_batches', [
             'organization_id' => $organization->id,

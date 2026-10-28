@@ -1654,6 +1654,8 @@ function openWhatsApp(message) {
 
 async function captureTrialLead(data) {
   const payload = Object.fromEntries(data.entries());
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 2500);
   try {
     await fetch(`${AIN_CONTACT.apiBaseUrl}/public/trial-leads`, {
       method: "POST",
@@ -1662,9 +1664,12 @@ async function captureTrialLead(data) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
+      signal: controller.signal,
     });
   } catch (error) {
     console.warn("Could not post trial lead API, proceeding to WhatsApp directly:", error);
+  } finally {
+    window.clearTimeout(timeoutId);
   }
 }
 

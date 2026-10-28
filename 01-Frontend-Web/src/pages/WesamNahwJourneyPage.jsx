@@ -7,11 +7,14 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock3,
+  Download,
+  FileText,
   FlaskConical,
   GraduationCap,
   Lightbulb,
   ListChecks,
   Map,
+  MonitorPlay,
   PlayCircle,
   RotateCcw,
   Sparkles,
@@ -21,7 +24,7 @@ import {
   UserRoundCheck,
   XCircle
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
@@ -32,6 +35,7 @@ import { MarketplaceShell } from "./MarketplacePages";
 
 const stageIcons = [BookOpen, Map, FlaskConical, Trophy];
 const practiceStorageKey = "ain:wesam-nahw-practice:v1";
+const videoProgressStorageKey = "ain:wesam-nahw-video-progress:v1";
 
 function normalizeArabicAnswer(value) {
   return String(value || "")
@@ -76,7 +80,9 @@ function ProgramOverview() {
   const facts = [
     [wesamNahwJourney.unitsCount, "وحدة متدرجة"],
     [wesamNahwJourney.lessonsCount, "درسًا قصيرًا"],
-    [wesamNahwJourney.activitiesCount, "تطبيقًا وتحديًا"],
+    [wesamNahwJourney.questionsCount, "سؤالًا مصححًا"],
+    [wesamNahwJourney.videosCount, "فيديوهات تأسيس"],
+    [wesamNahwJourney.resourcesCount, "ملفات للمذاكرة"],
     [wesamNahwJourney.duration, "خطة مقترحة"]
   ];
 
@@ -103,6 +109,159 @@ function ProgramOverview() {
         <article><span><BookOpen /></span><h3>افهم</h3><p>شرح مختصر وقاعدة واضحة مع ألوان وخرائط بصرية.</p></article>
         <article><span><FlaskConical /></span><h3>طبّق</h3><p>أنشطة تفاعلية ومعمل إعراب بدل الاعتماد على الحفظ.</p></article>
         <article><span><Target /></span><h3>أتقن</h3><p>اختبار قصير يعيد توجيه الطالب إلى نقطة الضعف.</p></article>
+      </div>
+    </section>
+  );
+}
+
+function loadVideoProgress() {
+  try {
+    return JSON.parse(window.localStorage.getItem(videoProgressStorageKey)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function LearningStudio() {
+  const studio = wesamNahwJourney.learningStudio;
+  const [selectedVideoId, setSelectedVideoId] = useState(studio.videos[0].id);
+  const [progressByVideo, setProgressByVideo] = useState(loadVideoProgress);
+  const videoRef = useRef(null);
+  const lastSavedSecondRef = useRef(-1);
+  const selectedVideo = studio.videos.find((video) => video.id === selectedVideoId) || studio.videos[0];
+  const selectedProgress = progressByVideo[selectedVideo.id] || { seconds: 0, percentage: 0, completed: false };
+  const completedVideos = studio.videos.filter((video) => progressByVideo[video.id]?.completed).length;
+
+  const persistProgress = (video, seconds, duration) => {
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    const roundedSeconds = Math.round(seconds);
+    if (roundedSeconds === lastSavedSecondRef.current) return;
+    lastSavedSecondRef.current = roundedSeconds;
+    const percentage = Math.min(100, Math.round((seconds / duration) * 100));
+    const nextProgress = {
+      seconds: roundedSeconds,
+      percentage,
+      completed: percentage >= studio.completionThreshold
+    };
+    setProgressByVideo((current) => {
+      const next = { ...current, [video.id]: nextProgress };
+      try {
+        window.localStorage.setItem(videoProgressStorageKey, JSON.stringify(next));
+      } catch {
+        // Continue playback when storage is disabled or full.
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    lastSavedSecondRef.current = -1;
+  }, [selectedVideoId]);
+
+  const handleLoadedMetadata = () => {
+    if (!videoRef.current || selectedProgress.seconds <= 0 || selectedProgress.completed) return;
+    videoRef.current.currentTime = Math.min(selectedProgress.seconds, Math.max(0, videoRef.current.duration - 1));
+  };
+
+  return (
+    <section className="nahw-learning-studio" id="learning-studio">
+      <div className="nahw-section-heading">
+        <span>تجربة شبيهة بمنصات التعلم العالمية</span>
+        <h2>{studio.title}: شاهد، طبّق، ثم اختبر نفسك</h2>
+        <p>{studio.description}</p>
+      </div>
+
+      <div className="nahw-studio-shell">
+        <div className="nahw-video-stage">
+          <div className="nahw-video-stage-head">
+            <div>
+              <span>الوحدة {selectedVideo.unit} · {selectedVideo.level}</span>
+              <h3>{selectedVideo.title}</h3>
+              <p>{selectedVideo.description}</p>
+            </div>
+            <div className="nahw-video-completion">
+              <strong>{completedVideos}/{studio.videos.length}</strong>
+              <small>فيديوهات مكتملة</small>
+            </div>
+          </div>
+
+          <div className="nahw-video-player">
+            <video
+              key={selectedVideo.id}
+              ref={videoRef}
+              controls
+              controlsList="nodownload"
+              disablePictureInPicture
+              playsInline
+              poster={selectedVideo.poster}
+              preload="metadata"
+              onLoadedMetadata={handleLoadedMetadata}
+              onTimeUpdate={(event) => persistProgress(
+                selectedVideo,
+                event.currentTarget.currentTime,
+                event.currentTarget.duration
+              )}
+              onEnded={(event) => persistProgress(selectedVideo, event.currentTarget.duration, event.currentTarget.duration)}
+            >
+              <source src={selectedVideo.src} type="video/mp4" />
+              متصفحك لا يدعم تشغيل الفيديو.
+            </video>
+          </div>
+
+          <div className="nahw-video-progress" aria-label={`تقدم المشاهدة ${selectedProgress.percentage}%`}>
+            <div><span style={{ width: `${selectedProgress.percentage}%` }} /></div>
+            <p>
+              {selectedProgress.completed
+                ? <><CheckCircle2 /> اكتمل الدرس</>
+                : <>شاهد {studio.completionThreshold}% على الأقل لإكمال الدرس</>}
+              <strong>{selectedProgress.percentage}%</strong>
+            </p>
+          </div>
+        </div>
+
+        <aside className="nahw-video-playlist" aria-label="قائمة فيديوهات التأسيس">
+          <header><MonitorPlay /><div><strong>فيديوهات التأسيس</strong><small>يُحفظ تقدمك تلقائيًا</small></div></header>
+          <div>
+            {studio.videos.map((video) => {
+              const progress = progressByVideo[video.id] || { percentage: 0, completed: false };
+              return (
+                <button
+                  className={video.id === selectedVideo.id ? "is-active" : ""}
+                  key={video.id}
+                  type="button"
+                  onClick={() => setSelectedVideoId(video.id)}
+                >
+                  <span className="nahw-playlist-number">{String(video.unit).padStart(2, "0")}</span>
+                  <span><strong>{video.title}</strong><small>{video.duration} · {progress.percentage}%</small></span>
+                  {progress.completed ? <CheckCircle2 /> : <PlayCircle />}
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+      </div>
+
+      <div className="nahw-study-library">
+        <div className="nahw-study-library-head">
+          <div><span>مكتبة المذاكرة</span><h3>كتاب وملفات منظمة لأول أربع وحدات</h3></div>
+          <p>ملفات أصلية من إعداد الكورس، تعمل داخل المتصفح ويمكن حفظها للمراجعة دون اتصال.</p>
+        </div>
+        <div className="nahw-resource-grid">
+          {studio.resources.map((resource) => (
+            <article className={`nahw-resource-card is-${resource.tone}`} key={resource.id}>
+              <span className="nahw-resource-icon"><FileText /></span>
+              <div>
+                <span>{resource.type} · {resource.pages} صفحات · {resource.size}</span>
+                <h4>{resource.title}</h4>
+                <p>{resource.description}</p>
+              </div>
+              <footer>
+                <a href={resource.href} target="_blank" rel="noreferrer">فتح الملف</a>
+                <a href={resource.href} download><Download /> حفظ للمذاكرة</a>
+              </footer>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -584,9 +743,10 @@ export function WesamNahwJourneyPage() {
           </div>
         </section>
         <nav className="nahw-local-nav" aria-label="أقسام العرض">
-          <a href="#overview">فكرة البرنامج</a><a href="#advanced-experience">لماذا المسار مختلف؟</a><a href="#curriculum">خريطة المنهج</a><a href="#sample-lesson">نموذج الدرس</a><a href="#e3rab-lab">معمل الإعراب</a><a href="#practice">التدريبات</a><a href="#student-view">لوحة الطالب</a>
+          <a href="#overview">فكرة البرنامج</a><a href="#learning-studio">الفيديوهات والملفات</a><a href="#advanced-experience">لماذا المسار مختلف؟</a><a href="#curriculum">خريطة المنهج</a><a href="#sample-lesson">نموذج الدرس</a><a href="#e3rab-lab">معمل الإعراب</a><a href="#practice">التدريبات</a><a href="#student-view">لوحة الطالب</a>
         </nav>
         <ProgramOverview />
+        <LearningStudio />
         <AdvancedExperience />
         <CurriculumJourney />
         <SampleLesson />

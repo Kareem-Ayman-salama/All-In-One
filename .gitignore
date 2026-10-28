@@ -41,6 +41,9 @@ Thumbs.db
 emulator_screen*.png
 01-Frontend-Web/.github/
 *.log
+tmp/
+__pycache__/
+*.pyc
 
 # Release binaries (APKs/ZIPs tracked in RELEASE_MANIFEST.md)
 05-Releases/**

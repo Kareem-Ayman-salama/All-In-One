@@ -12844,6 +12844,7 @@ label,
 }
 
 .nahw-program-overview,
+.nahw-learning-studio,
 .nahw-advanced-experience,
 .nahw-curriculum,
 .nahw-sample-lesson,
@@ -12883,7 +12884,7 @@ label,
 
 .nahw-facts-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 14px;
 }
 
@@ -12928,6 +12929,79 @@ label,
 .nahw-method-grid svg { width: 22px; }
 .nahw-method-grid h3 { margin: 0 0 7px; font-size: 1.08rem; }
 .nahw-method-grid p { margin: 0; color: var(--nahw-muted); font-size: .86rem; line-height: 1.75; }
+
+.nahw-studio-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.nahw-studio-shell > * { min-width: 0; }
+
+.nahw-video-stage {
+  min-width: 0;
+  padding: 24px;
+  color: #fff;
+  background: linear-gradient(150deg, #0b2744, #123b67 65%, #174d75);
+  border: 1px solid #295779;
+  border-radius: 24px;
+  box-shadow: 0 20px 55px rgba(15, 42, 67, .18);
+}
+
+.nahw-video-stage-head { display: flex; align-items: start; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+.nahw-video-stage-head > div:first-child { max-width: 680px; }
+.nahw-video-stage-head span { color: #fcd88b; font-size: .75rem; font-weight: 900; }
+.nahw-video-stage-head h3 { margin: 6px 0; color: #fff; font-size: 1.35rem; }
+.nahw-video-stage-head p { margin: 0; color: #c9d9e8; font-size: .82rem; line-height: 1.7; }
+.nahw-video-completion { display: grid; min-width: 112px; padding: 12px; text-align: center; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .14); border-radius: 15px; }
+.nahw-video-completion strong { color: #fff; font-size: 1.25rem; }
+.nahw-video-completion small { color: #bbcfdf; font-size: .65rem; }
+
+.nahw-video-player { position: relative; overflow: hidden; background: #071623; border: 1px solid rgba(255, 255, 255, .16); border-radius: 18px; aspect-ratio: 16 / 9; }
+.nahw-video-player video { display: block; width: 100%; height: 100%; object-fit: contain; background: #071623; }
+.nahw-video-progress { margin-top: 16px; }
+.nahw-video-progress > div { height: 7px; overflow: hidden; background: rgba(255, 255, 255, .14); border-radius: 99px; }
+.nahw-video-progress > div > span { display: block; height: 100%; background: linear-gradient(90deg, #f1ad2c, #fcd88b); border-radius: inherit; transition: width .35s ease; }
+.nahw-video-progress p { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: #bbcfdf; font-size: .7rem; }
+.nahw-video-progress p svg { width: 15px; color: #67e8c6; }
+.nahw-video-progress p strong { margin-inline-start: auto; color: #fff; }
+
+.nahw-video-playlist { padding: 18px; background: #fff; border: 1px solid var(--nahw-line); border-radius: 24px; box-shadow: 0 12px 35px rgba(15, 42, 67, .07); }
+.nahw-video-playlist > header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.nahw-video-playlist > header > svg { width: 26px; color: var(--nahw-blue); }
+.nahw-video-playlist > header div { display: grid; }
+.nahw-video-playlist > header strong { color: var(--nahw-ink); font-size: .94rem; }
+.nahw-video-playlist > header small { color: var(--nahw-muted); font-size: .68rem; }
+.nahw-video-playlist > div { display: grid; gap: 9px; }
+.nahw-video-playlist button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 11px; color: var(--nahw-ink); text-align: start; background: #f8fafc; border: 1px solid #e3eaf1; border-radius: 14px; cursor: pointer; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+.nahw-video-playlist button:hover { transform: translateY(-2px); border-color: #93b9dd; }
+.nahw-video-playlist button.is-active { background: #eef6ff; border-color: #60a5fa; box-shadow: inset 0 0 0 1px #bfdbfe; }
+.nahw-video-playlist button > span:nth-child(2) { display: grid; min-width: 0; }
+.nahw-video-playlist button strong { overflow: hidden; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+.nahw-video-playlist button small { color: var(--nahw-muted); font-size: .64rem; }
+.nahw-video-playlist button > svg { width: 17px; color: #2563eb; }
+.nahw-video-playlist button > svg:first-child { color: #059669; }
+.nahw-playlist-number { display: grid; width: 32px; height: 32px; place-items: center; color: #fff; background: var(--nahw-blue); border-radius: 10px; font-size: .66rem; font-weight: 900; }
+
+.nahw-study-library { margin-top: 18px; padding: 24px; background: #f7fafc; border: 1px solid #e0e9f1; border-radius: 24px; }
+.nahw-study-library-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
+.nahw-study-library-head > div > span { color: #b45309; font-size: .72rem; font-weight: 900; }
+.nahw-study-library-head h3 { margin: 5px 0 0; color: var(--nahw-ink); font-size: 1.25rem; }
+.nahw-study-library-head > p { max-width: 520px; margin: 0; color: var(--nahw-muted); font-size: .8rem; line-height: 1.7; }
+.nahw-resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.nahw-resource-card { display: grid; grid-template-columns: auto 1fr; gap: 15px; padding: 20px; background: #fff; border: 1px solid #dce6ef; border-radius: 18px; }
+.nahw-resource-card.is-gold { background: #fffaf0; border-color: #f3d69a; }
+.nahw-resource-icon { display: grid; width: 48px; height: 48px; place-items: center; color: #fff; background: var(--nahw-blue); border-radius: 14px; }
+.nahw-resource-card.is-gold .nahw-resource-icon { color: #17324d; background: #f5bd4b; }
+.nahw-resource-icon svg { width: 23px; }
+.nahw-resource-card > div > span { color: #718296; font-size: .66rem; font-weight: 800; }
+.nahw-resource-card h4 { margin: 5px 0; color: var(--nahw-ink); font-size: 1rem; }
+.nahw-resource-card p { margin: 0; color: var(--nahw-muted); font-size: .76rem; line-height: 1.7; }
+.nahw-resource-card footer { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding-top: 14px; border-top: 1px solid #e7edf3; }
+.nahw-resource-card footer a { display: inline-flex; min-height: 38px; padding: 8px 13px; align-items: center; justify-content: center; gap: 6px; color: #fff; background: var(--nahw-blue); border-radius: 10px; font-size: .72rem; font-weight: 850; }
+.nahw-resource-card footer a:last-child { color: var(--nahw-blue); background: #eef6ff; }
+.nahw-resource-card footer svg { width: 15px; }
 
 .nahw-advanced-visual {
   display: grid;
@@ -13421,6 +13495,9 @@ label,
 
 :root[data-theme="dark"] .nahw-local-nav,
 :root[data-theme="dark"] .nahw-facts-grid article,
+:root[data-theme="dark"] .nahw-video-playlist,
+:root[data-theme="dark"] .nahw-study-library,
+:root[data-theme="dark"] .nahw-resource-card,
 :root[data-theme="dark"] .nahw-stage,
 :root[data-theme="dark"] .nahw-lesson-board,
 :root[data-theme="dark"] .nahw-lab-shell,
@@ -13437,11 +13514,16 @@ label,
 :root[data-theme="dark"] .nahw-practice-question input { color: #e5eef7; }
 
 :root[data-theme="dark"] .nahw-practice-lesson,
+:root[data-theme="dark"] .nahw-video-playlist button,
 :root[data-theme="dark"] .nahw-practice-options button,
 :root[data-theme="dark"] .nahw-practice-question input { background: #111c29; }
 
+:root[data-theme="dark"] .nahw-video-playlist button.is-active { background: #183553; }
+:root[data-theme="dark"] .nahw-resource-card.is-gold { background: #302817; }
+
 @media (max-width: 1080px) {
   .nahw-hero { grid-template-columns: 1fr .8fr; padding: 48px 38px; }
+  .nahw-studio-shell { grid-template-columns: minmax(0, 1fr) 285px; }
   .nahw-units-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nahw-dashboard-grid { grid-template-columns: repeat(3, 1fr); }
   .nahw-next-lesson { grid-column: 1 / -1; grid-row: auto; }
@@ -13458,6 +13540,11 @@ label,
   .nahw-floating-card.points { inset-inline-end: 2%; }
   .nahw-facts-grid,
   .nahw-method-grid { grid-template-columns: repeat(2, 1fr); }
+  .nahw-studio-shell { grid-template-columns: 1fr; }
+  .nahw-video-playlist > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 42vw); overflow-x: auto; scroll-snap-type: inline mandatory; scrollbar-width: none; }
+  .nahw-video-playlist > div::-webkit-scrollbar { display: none; }
+  .nahw-video-playlist button { scroll-snap-align: start; }
+  .nahw-study-library-head { align-items: start; flex-direction: column; }
   .nahw-advanced-visual { grid-template-columns: 1fr; }
   .nahw-advanced-visual > img { min-height: 280px; max-height: 390px; }
   .nahw-advanced-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -13506,6 +13593,7 @@ label,
     scroll-snap-align: center;
   }
   .nahw-program-overview,
+  .nahw-learning-studio,
   .nahw-advanced-experience,
   .nahw-curriculum,
   .nahw-sample-lesson,
@@ -13514,6 +13602,7 @@ label,
   .nahw-student-preview { padding-top: 72px; }
   .nahw-facts-grid,
   .nahw-method-grid,
+  .nahw-resource-grid,
   .nahw-advanced-feature-grid,
   .nahw-units-grid,
   .nahw-prompt-grid,
@@ -13521,6 +13610,7 @@ label,
 
   .nahw-facts-grid,
   .nahw-method-grid,
+  .nahw-resource-grid,
   .nahw-advanced-feature-grid,
   .nahw-units-grid,
   .nahw-dashboard-grid {
@@ -13538,6 +13628,7 @@ label,
 
   .nahw-facts-grid::-webkit-scrollbar,
   .nahw-method-grid::-webkit-scrollbar,
+  .nahw-resource-grid::-webkit-scrollbar,
   .nahw-advanced-feature-grid::-webkit-scrollbar,
   .nahw-units-grid::-webkit-scrollbar,
   .nahw-dashboard-grid::-webkit-scrollbar,
@@ -13546,18 +13637,31 @@ label,
 
   .nahw-facts-grid { grid-auto-columns: minmax(148px, 44vw); margin-inline: -10px; padding: 2px 10px 8px; }
   .nahw-method-grid { grid-auto-columns: minmax(245px, 76vw); margin-inline: -10px; padding: 2px 10px 10px; }
+  .nahw-resource-grid { grid-auto-columns: minmax(275px, 86vw); margin-inline: -10px; padding: 2px 10px 10px; }
   .nahw-advanced-feature-grid { grid-auto-columns: minmax(250px, 80vw); margin-inline: -10px; padding: 2px 10px 10px; }
   .nahw-units-grid { grid-auto-columns: minmax(255px, 82vw); padding: 16px; }
   .nahw-dashboard-grid { grid-auto-columns: minmax(245px, 80vw); margin-inline: -17px; padding: 0 17px 8px; }
 
   .nahw-facts-grid > *,
   .nahw-method-grid > *,
+  .nahw-resource-grid > *,
   .nahw-advanced-feature-grid > *,
   .nahw-units-grid > *,
   .nahw-dashboard-grid > * { scroll-snap-align: start; }
 
   .nahw-method-grid article,
   .nahw-advanced-feature-grid article { min-height: 190px; }
+  .nahw-video-stage,
+  .nahw-video-playlist,
+  .nahw-study-library { padding: 16px; border-radius: 18px; }
+  .nahw-video-stage-head { align-items: stretch; flex-direction: column; }
+  .nahw-video-stage-head > div:first-child { width: 100%; max-width: 100%; min-width: 0; }
+  .nahw-video-completion { grid-template-columns: auto 1fr; align-items: center; gap: 8px; min-width: 0; text-align: start; }
+  .nahw-video-playlist > div { grid-auto-columns: minmax(230px, 82vw); margin-inline: -16px; padding-inline: 16px; }
+  .nahw-study-library-head { gap: 10px; }
+  .nahw-resource-card { min-height: 270px; align-content: start; }
+  .nahw-resource-card footer { margin-top: auto; flex-direction: column; }
+  .nahw-resource-card footer a { width: 100%; }
   .nahw-dashboard-grid > article { min-height: 180px; }
   .nahw-next-lesson { min-width: 80vw; }
   .nahw-stage-header { grid-template-columns: auto 1fr auto; gap: 10px; }

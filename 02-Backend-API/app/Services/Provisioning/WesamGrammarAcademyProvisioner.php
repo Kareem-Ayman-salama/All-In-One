@@ -236,7 +236,14 @@ class WesamGrammarAcademyProvisioner
                     $isStructural = ! $lesson
                         || $lesson->type === 'placeholder'
                         || (bool) ($lesson->metadata['structural_placeholder'] ?? false);
-                    if ($isStructural) {
+                    $isProvisionedLesson = $lesson
+                        && (int) $lesson->created_by === (int) $user->id
+                        && $lesson->content_item_id === null
+                        && $lesson->title_ar === $topic
+                        && isset($lesson->metadata['learning_objective'], $lesson->metadata['lesson_flow']);
+                    if ($isStructural || $isProvisionedLesson) {
+                        $generatedMetadata = $this->lessonMetadata($definition, $topic, $moduleIndex, $topicIndex);
+                        $lessonMetadata = array_replace_recursive($generatedMetadata, $lesson?->metadata ?? []);
                         CourseLesson::query()->updateOrCreate(
                             ['course_module_id' => $module->id, 'sort_order' => $topicIndex + 1],
                             [
@@ -245,10 +252,10 @@ class WesamGrammarAcademyProvisioner
                                 'created_by' => $user->id,
                                 'title' => $topic,
                                 'title_ar' => $topic,
-                                'type' => 'written',
+                                'type' => $this->lessonType($moduleIndex, $topicIndex),
                                 'status' => $curriculumStatus,
                                 'template_sections' => ['الهدف', 'تهيئة', 'الشرح', 'أمثلة محلولة', 'تدريب فوري', 'الخلاصة'],
-                                'metadata' => $this->lessonMetadata($definition, $topic, $topicIndex),
+                                'metadata' => $lessonMetadata,
                                 'published_at' => $curriculumStatus === 'published' ? now() : null,
                             ],
                         );
@@ -397,9 +404,11 @@ class WesamGrammarAcademyProvisioner
      * @param  array{title: string, description: string, difficulty: string, examples: array<int, string>, topics: array<int, string>}  $module
      * @return array<string, mixed>
      */
-    private function lessonMetadata(array $module, string $topic, int $topicIndex): array
+    private function lessonMetadata(array $module, string $topic, int $moduleIndex, int $topicIndex): array
     {
-        return [
+        $metadata = [
+            'managed_by' => 'wesam_grammar_academy_provisioner',
+            'managed_version' => 2,
             'structural_placeholder' => false,
             'difficulty' => $module['difficulty'],
             'estimated_minutes' => 12 + (($topicIndex % 3) * 3),
@@ -415,14 +424,65 @@ class WesamGrammarAcademyProvisioner
                 ? '/images/courses/wesam-nahw-parsing-lab.webp'
                 : '/images/courses/wesam-nahw-mastery-map.webp',
         ];
+
+        if ($moduleIndex < 4) {
+            $resourceBase = '/resources/nahw/';
+            $metadata['learning_experience'] = [
+                'sequence' => ['شاهد الملخص', 'اقرأ الدليل', 'حل التدريب', 'اجتز اختبار الوحدة'],
+                'completion_threshold' => 85,
+                'quiz_required' => true,
+            ];
+            $metadata['resources'] = [
+                [
+                    'title' => 'دليل التأسيس في النحو',
+                    'type' => 'pdf',
+                    'url' => $resourceBase.'wesam-nahw-foundations-study-guide.pdf',
+                    'pages' => 8,
+                ],
+                [
+                    'title' => 'كتاب تدريبات التأسيس',
+                    'type' => 'pdf',
+                    'url' => $resourceBase.'wesam-nahw-foundations-workbook.pdf',
+                    'pages' => 9,
+                ],
+            ];
+        }
+
+        if ($moduleIndex < 4 && $topicIndex === 0) {
+            $videoSlugs = ['01-why-grammar', '02-word-types', '03-noun-verb-signs', '04-number-forms'];
+            $metadata['video'] = [
+                'url' => '/resources/nahw/'.$videoSlugs[$moduleIndex].'.mp4',
+                'poster' => $metadata['artwork'],
+                'duration_seconds' => 16,
+                'completion_threshold' => 85,
+                'allow_download' => false,
+                'original_course_asset' => true,
+                'has_audio' => false,
+            ];
+        }
+
+        return $metadata;
+    }
+
+    private function lessonType(int $moduleIndex, int $topicIndex): string
+    {
+        if ($moduleIndex >= 4) {
+            return 'written';
+        }
+
+        return match ($topicIndex) {
+            0 => 'video',
+            1 => 'pdf',
+            default => 'exercise',
+        };
     }
 
     private function provisionQuestionBankCategories(Organization $organization): void
     {
         $groups = [
             'question_type' => ['اختيار من متعدد', 'صح أو خطأ', 'اختر الإجابة الصحيحة', 'أعرب', 'أكمل', 'صحح الخطأ', 'حدد نوع الكلمة', 'حدد الموقع الإعرابي'],
-            'practice_level' => ['مبتدئ', 'متوسط', 'متقدم'],
-            'practice_topic' => ['أقسام الكلام', 'الجملة الاسمية', 'الجملة الفعلية', 'الإعراب', 'النواسخ', 'التوابع', 'المنصوبات'],
+            'practice_level' => ['تأسيسي', 'مبتدئ', 'متوسط', 'متقدم', 'إتقان'],
+            'practice_topic' => ['أقسام الكلام', 'المثنى والجمع', 'الجملة الاسمية', 'الجملة الفعلية', 'الجر والإضافة', 'الإعراب', 'النواسخ', 'التوابع', 'المنصوبات', 'تحرير النص'],
         ];
 
         foreach ($groups as $kind => $items) {
@@ -456,8 +516,8 @@ class WesamGrammarAcademyProvisioner
                     'title' => $definition['title'],
                     'description' => $definition['description'],
                     'duration_minutes' => $definition['duration'],
-                    'passing_score' => 70,
-                    'max_attempts' => 5,
+                    'passing_score' => $definition['passingScore'] ?? 70,
+                    'max_attempts' => $definition['maxAttempts'] ?? 5,
                     'is_published' => true,
                 ],
             );
@@ -488,6 +548,8 @@ class WesamGrammarAcademyProvisioner
      *     title: string,
      *     description: string,
      *     duration: int,
+     *     passingScore?: int,
+     *     maxAttempts?: int,
      *     questions: array<int, array{
      *         prompt: string,
      *         type: string,
@@ -563,6 +625,78 @@ class WesamGrammarAcademyProvisioner
                     $this->practiceQuestion('يتبع النعت منعوته في الإعراب والتعريف والتنكير والعدد والجنس.', ['صحيح', 'خطأ'], 'A', 'المطابقة من أهم علامات اكتشاف النعت داخل الجملة.', 'true_false'),
                     $this->practiceQuestion('في «ازداد الطالبُ علمًا» تعرب «علمًا»:', ['تمييزًا', 'حالًا', 'مفعولًا به'], 'A', '«علمًا» تزيل الإبهام عن الزيادة، فهي تمييز منصوب.'),
                     $this->practiceQuestion('ما نوع التابع في: جاء أخوك محمدٌ؟', ['بدل', 'نعت', 'توكيد'], 'A', '«محمد» يوضح المقصود من «أخوك» ويمكن أن يحل محله، فيعرب بدلًا مرفوعًا.'),
+                ],
+            ],
+            [
+                'title' => 'تدريب المثنى والجمع',
+                'description' => 'تدريب متوسط على العلامات الفرعية للمثنى وجمعي المذكر والمؤنث السالمين.',
+                'duration' => 8,
+                'passingScore' => 70,
+                'questions' => [
+                    $this->practiceQuestion('علامة رفع «الطالبانِ» في: الطالبانِ مجتهدانِ هي:', ['الضمة', 'الألف', 'الياء'], 'B', 'المثنى يرفع بالألف.'),
+                    $this->practiceQuestion('اختر الضبط الصحيح: شاهدتُ ____ في المعمل.', ['المهندسانِ', 'المهندسَيْنِ', 'المهندسونَ'], 'B', 'الكلمة مفعول به منصوب، والمثنى ينصب بالياء.'),
+                    $this->practiceQuestion('ما علامة رفع «المعلمونَ» في: حضر المعلمونَ؟', ['الواو', 'الألف', 'الضمة'], 'A', 'جمع المذكر السالم يرفع بالواو.'),
+                    $this->practiceQuestion('جمع المؤنث السالم يُنصب بالكسرة نيابةً عن الفتحة.', ['صحيح', 'خطأ'], 'A', 'هذه علامة فرعية مميزة لجمع المؤنث السالم.', 'true_false'),
+                    $this->practiceQuestion('ما الإعراب الأدق لـ«المعلماتِ» في: كرّمتُ المعلماتِ؟', ['فاعل مرفوع', 'مفعول به منصوب بالكسرة', 'اسم مجرور بالكسرة'], 'B', 'وقع التكريم على المعلمات، فهي مفعول به منصوب بالكسرة.'),
+                    $this->practiceQuestion('ما علامة جر جمع المذكر السالم؟', ['الضمة', 'الفتحة', 'الياء'], 'C', 'جمع المذكر السالم ينصب ويجر بالياء.'),
+                ],
+            ],
+            [
+                'title' => 'تدريب الجملة الفعلية',
+                'description' => 'تدريب متوسط على الفعل والفاعل والمفعول به ونائب الفاعل.',
+                'duration' => 9,
+                'passingScore' => 70,
+                'questions' => [
+                    $this->practiceQuestion('ما الفاعل في: شرحَ المعلمُ الدرسَ؟', ['شرحَ', 'المعلمُ', 'الدرسَ'], 'B', 'المعلم هو الذي قام بفعل الشرح.'),
+                    $this->practiceQuestion('ما المفعول به في: حفظَ الطالبُ القصيدةَ؟', ['الطالبُ', 'القصيدةَ', 'حفظَ'], 'B', 'وقع فعل الحفظ على القصيدة.'),
+                    $this->practiceQuestion('قد تتكون الجملة الفعلية من فعل وفاعل فقط إذا كان الفعل لازمًا.', ['صحيح', 'خطأ'], 'A', 'الفعل اللازم يكتفي بفاعله.', 'true_false'),
+                    $this->practiceQuestion('في «كُتِبَ الدرسُ» تعرب «الدرسُ»:', ['فاعلًا', 'نائب فاعل', 'مفعولًا به'], 'B', 'عند بناء الفعل للمجهول ينوب المفعول به عن الفاعل فيُرفع.'),
+                    $this->practiceQuestion('أي جملة تحتوي فعلًا لازمًا؟', ['نامَ الطفلُ', 'قرأَ الطالبُ الكتابَ', 'فتحَ الحارسُ البابَ'], 'A', 'فعل النوم اكتفى بالفاعل.'),
+                    $this->practiceQuestion('ما وظيفة «الأرضَ» في: زرعَ الفلاحُ الأرضَ؟', ['فاعل', 'مفعول به منصوب', 'اسم مجرور'], 'B', 'الأرض هي التي وقع عليها فعل الزراعة.'),
+                ],
+            ],
+            [
+                'title' => 'تدريب الجر والإضافة',
+                'description' => 'تدريب متوسط يميز الاسم المجرور بحرف الجر من المضاف إليه.',
+                'duration' => 9,
+                'passingScore' => 75,
+                'questions' => [
+                    $this->practiceQuestion('ما سبب جر «الحديقةِ» في: جلستُ في الحديقةِ؟', ['الإضافة', 'حرف الجر', 'التبعية'], 'B', 'سبق الاسم حرف الجر «في».'),
+                    $this->practiceQuestion('ما إعراب «الطالبِ» في: كتابُ الطالبِ جديدٌ؟', ['مضاف إليه مجرور', 'نعت مجرور', 'مفعول به'], 'A', 'التركيب إضافة والطالب مضاف إليه مجرور.'),
+                    $this->practiceQuestion('يقبل المضاف دخول أل والتنوين دائمًا.', ['صحيح', 'خطأ'], 'B', 'المضاف لا يقبل التنوين ولا تدخل عليه أل إذا كان تعريفه بالمضاف إليه.', 'true_false'),
+                    $this->practiceQuestion('أي تركيب إضافة؟', ['البيتُ الكبيرُ', 'بابُ البيتِ', 'في البيتِ'], 'B', '«باب» مضاف و«البيت» مضاف إليه.'),
+                    $this->practiceQuestion('في «مررتُ بمعلمي المدرسةِ» علامة جر «معلمي» هي:', ['الكسرة', 'الياء', 'الفتحة'], 'B', 'جمع المذكر السالم يجر بالياء وحذفت النون للإضافة.'),
+                    $this->practiceQuestion('ما إعراب «العلمِ» في: طالبُ العلمِ مجتهدٌ؟', ['مضاف إليه مجرور', 'مفعول به', 'نعت'], 'A', '«طالب العلم» تركيب إضافي.'),
+                ],
+            ],
+            [
+                'title' => 'تدريب التوابع',
+                'description' => 'تدريب متقدم على النعت والعطف والتوكيد والبدل بعلاقاتها الدلالية.',
+                'duration' => 10,
+                'passingScore' => 75,
+                'maxAttempts' => 4,
+                'questions' => [
+                    $this->practiceQuestion('ما نوع التابع في: قرأتُ الكتابَ المفيدَ؟', ['نعت', 'بدل', 'توكيد'], 'A', '«المفيد» وصف للكتاب ووافقه في التعريف والنصب.'),
+                    $this->practiceQuestion('ما نوع التابع في: حضر المديرُ والموظفونَ؟', ['عطف', 'نعت', 'بدل'], 'A', 'الواو حرف عطف والموظفون معطوف مرفوع.'),
+                    $this->practiceQuestion('ما نوع التابع في: نجح الطلابُ كلُّهم؟', ['توكيد معنوي', 'بدل', 'نعت'], 'A', '«كلهم» تؤكد شمول الحكم لجميع الطلاب.'),
+                    $this->practiceQuestion('يتبع البدل المبدل منه في الإعراب ويمكن أن يحل محله غالبًا.', ['صحيح', 'خطأ'], 'A', 'هذه خاصية أساسية تساعد على تمييز البدل.', 'true_false'),
+                    $this->practiceQuestion('في «أعجبني الشاعرُ شعرُه» تعرب «شعرُه»:', ['بدل اشتمال', 'بدل بعض من كل', 'نعت'], 'A', 'الشعر معنى يشتمل عليه الشاعر وليس جزءًا ماديًا منه.'),
+                    $this->practiceQuestion('ما نوع التابع في: قرأتُ القصةَ نصفَها؟', ['بدل بعض من كل', 'نعت', 'توكيد'], 'A', 'النصف جزء حقيقي من القصة واتصل به ضمير يعود إليها.'),
+                ],
+            ],
+            [
+                'title' => 'تدريب تحرير النص',
+                'description' => 'تقييم إتقان لتصحيح فقرة مركبة وربط التعديل بالمعنى والعلاقة النحوية.',
+                'duration' => 12,
+                'passingScore' => 80,
+                'maxAttempts' => 3,
+                'questions' => [
+                    $this->practiceQuestion('اختر الجملة المضبوطة:', ['إنَّ الطالبُ مجتهدًا', 'إنَّ الطالبَ مجتهدٌ', 'إنَّ الطالبَ مجتهدًا'], 'B', 'إنَّ تنصب الاسم وترفع الخبر.'),
+                    $this->practiceQuestion('اختر التصحيح الأنسب: كان المعلمونَ حاضرونَ.', ['كان المعلمونَ حاضرينَ', 'كان المعلمينَ حاضرونَ', 'كان المعلمينَ حاضرينَ'], 'A', 'اسم كان مرفوع بالواو وخبرها منصوب بالياء.'),
+                    $this->practiceQuestion('في «عاد الطفلُ مبتسمًا» لماذا نصبت «مبتسمًا»؟', ['لأنها مفعول به', 'لأنها حال تبين الهيئة', 'لأنها خبر'], 'B', 'الحال وصف نكرة منصوب يبين هيئة صاحبه وقت وقوع الفعل.'),
+                    $this->practiceQuestion('سلامة العلامة الإعرابية تكفي للحكم بأن الجملة جيدة الأسلوب والمعنى.', ['صحيح', 'خطأ'], 'B', 'قد تصح العلامات بينما يضعف المعنى بسبب الإحالة أو الترتيب.', 'true_false'),
+                    $this->practiceQuestion('أي تعديل يزيل غموض الضمير في: قابل أحمدُ خالدًا بعد خروجه؟', ['قابل أحمد خالدًا بعد الخروج', 'بعد خروج أحمد، قابل خالدًا', 'قابل أحمدُ خالدًا سريعًا'], 'B', 'التصريح بمرجع الضمير يزيل احتمال عودته إلى أكثر من اسم.'),
+                    $this->practiceQuestion('صحح الكلمة الأخيرة: صار الماءُ ثلجٌ.', ['ثلجٌ', 'ثلجًا', 'ثلجٍ'], 'B', 'خبر صار منصوب بالفتحة.'),
                 ],
             ],
         ];

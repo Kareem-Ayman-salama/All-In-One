@@ -605,13 +605,17 @@ async function runE2ETests() {
         body: document.body.scrollWidth,
         inner: window.innerWidth,
         tracks: document.querySelectorAll(".nahw-practice-tracks > button").length,
+        videos: document.querySelectorAll(".nahw-video-playlist button").length,
+        resources: document.querySelectorAll(".nahw-resource-card").length,
         question: document.querySelector(".nahw-practice-question h3")?.textContent || ""
       }));
       assert(
         grammarPracticeErrors.length === 0
-          && practiceLayout.tracks === 5
+          && practiceLayout.tracks === 10
+          && practiceLayout.videos === 4
+          && practiceLayout.resources === 2
           && practiceLayout.question.includes("كتبَ"),
-        "/courses/:slug/journey renders the five interactive practice tracks"
+        "/courses/:slug/journey renders videos, resources, and ten interactive practice tracks"
       );
       assert(
         practiceLayout.doc <= practiceLayout.inner && practiceLayout.body <= practiceLayout.inner,
