@@ -1,0 +1,5 @@
+{
+  "name": "AIN Platform",
+  "description": "Smart educational platform for academies, instructors, and students with course marketplace, protected content, QR attendance, and multi-tenant workspaces.",
+  "requestFramePermissions": []
+}

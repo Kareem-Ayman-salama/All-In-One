@@ -2,11 +2,11 @@
   "name": "aiofront-react",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "pnpm@11.19.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "VITE_USE_MOCK_API=true VITE_SHOW_DEMO_ACCOUNTS=true vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
+    "lint": "node scripts/validate-marketplace.mjs && node scripts/validate-production.mjs",
     "test": "node scripts/validate-marketplace.mjs && node scripts/validate-production.mjs && node scripts/validate-integration.mjs",
     "test:e2e": "node scripts/test-mobile-e2e.mjs",
     "start": "node server.js"

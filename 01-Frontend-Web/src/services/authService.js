@@ -8,6 +8,15 @@ const pendingRegistrationKey = "aiofront_pending_registration";
 const pendingResetKey = "aiofront_pending_reset";
 
 const mockAccounts = {
+  "kareem@ainplatform.com": {
+    id: "kareem-master",
+    name: "Kareem",
+    role: "tenant-admin",
+    roleLabel: "Academy Owner",
+    company: "Elite Academy",
+    tenantId: "org-elite-academy",
+    permissions: ["manage_platform", "manage_tenants", "manage_rooms", "manage_members", "upload_files", "view_reports"]
+  },
   "super@ain.test": {
     id: "super-admin",
     name: "Platform Admin",

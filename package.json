@@ -1,0 +1,22 @@
+{
+  "name": "ain-platform-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "01-Frontend-Web"
+  ],
+  "scripts": {
+    "dev": "npm --prefix 01-Frontend-Web run dev",
+    "build": "npm --prefix 01-Frontend-Web run build",
+    "start": "npm --prefix 01-Frontend-Web run start",
+    "lint": "npm --prefix 01-Frontend-Web run lint",
+    "test": "npm --prefix 01-Frontend-Web run test"
+  },
+  "overrides": {
+    "postcss": "^8.5.28",
+    "source-map-js": "^1.2.2",
+    "nanoid": "^3.3.18",
+    "browserslist": "^4.29.1",
+    "baseline-browser-mapping": "^2.11.26"
+  }
+}

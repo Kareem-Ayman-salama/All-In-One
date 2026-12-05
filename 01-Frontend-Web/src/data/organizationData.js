@@ -46,6 +46,11 @@ export const organizations = [
 ];
 
 export const organizationMemberships = {
+  "kareem@ainplatform.com": [
+    { organizationId: "org-elite-academy", role: "organization_owner", status: "active" },
+    { organizationId: "org-techcorp", role: "organization_owner", status: "active" },
+    { organizationId: "org-language-center", role: "organization_admin", status: "active" }
+  ],
   "admin@techcorp.test": [
     { organizationId: "org-techcorp", role: "organization_owner", status: "active" },
     { organizationId: "org-elite-academy", role: "organization_admin", status: "active" }
