@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\GuardianConsent;
+use App\Models\Organization;
 use App\Models\User;
 use App\Services\Guardians\GuardianConsentService;
 use App\Support\ApiResponse;
@@ -25,15 +26,35 @@ class GuardianConsentController extends Controller
             ->with(['guardian:id,name,email', 'student:id,name,email', 'organization:id,name'])
             ->latest();
 
-        // Filter based on user role
-        if ($user->hasRole(['organization_owner', 'organization_admin'])) {
-            $org = $this->organization($request);
-            $query->where('organization_id', $org->id);
-        } elseif ($user->hasRole('guardian')) {
-            $query->where('guardian_id', $user->id);
+        $requestedOrgId = $this->resolveRequestedOrganizationId($request);
+
+        if ($user->isSuperAdmin()) {
+            if ($requestedOrgId !== null) {
+                $query->where('organization_id', $requestedOrgId);
+            }
         } else {
-            // Student
-            $query->where('student_id', $user->id);
+            $adminOrgIds = $user->organizationMemberships()
+                ->where('status', 'active')
+                ->whereHas('role', function ($roleQuery): void {
+                    $roleQuery->whereIn('name', ['organization_owner', 'organization_admin']);
+                })
+                ->pluck('organization_id');
+
+            if ($requestedOrgId !== null) {
+                if (! $adminOrgIds->contains($requestedOrgId)) {
+                    throw new ApiException('TENANT_ACCESS_DENIED', 'You do not have permission to view guardian consents for this organization.', 403);
+                }
+                $query->where('organization_id', $requestedOrgId);
+            } elseif ($adminOrgIds->isNotEmpty()) {
+                $query->whereIn('organization_id', $adminOrgIds);
+            } elseif ($user->hasRole('guardian')
+                || $user->guardianConsentsGiven()->exists()
+                || $user->guardianLinks()->where('status', 'active')->exists()) {
+                $query->where('guardian_id', $user->id);
+            } else {
+                // Student
+                $query->where('student_id', $user->id);
+            }
         }
 
         if ($request->filled('status')) {
@@ -155,6 +176,30 @@ class GuardianConsentController extends Controller
         ]);
     }
 
+    protected function resolveRequestedOrganizationId(Request $request): ?string
+    {
+        $activeOrg = $request->attributes->get('active_organization');
+        if ($activeOrg instanceof Organization) {
+            return $activeOrg->id;
+        }
+
+        $orgParam = $request->query('organization_id') ?: $request->header('X-Organization-Id');
+        if (! is_string($orgParam) || trim($orgParam) === '') {
+            return null;
+        }
+
+        $org = Organization::query()
+            ->where('id', trim($orgParam))
+            ->orWhere('slug', trim($orgParam))
+            ->first();
+
+        if (! $org) {
+            throw new ApiException('RESOURCE_NOT_FOUND', 'Organization not found.', 404);
+        }
+
+        return $org->id;
+    }
+
     protected function authorizeConsentAccess(User $user, GuardianConsent $consent): void
     {
         if ($user->isSuperAdmin()) {
@@ -165,7 +210,9 @@ class GuardianConsentController extends Controller
             return;
         }
 
-        if ($consent->organization_id && $user->belongsToOrganization($consent->organization_id) && $user->hasRole(['organization_owner', 'organization_admin'])) {
+        if ($consent->organization_id
+            && $user->belongsToOrganization($consent->organization_id)
+            && $user->hasRole(['organization_owner', 'organization_admin'], $consent->organization_id)) {
             return;
         }
 

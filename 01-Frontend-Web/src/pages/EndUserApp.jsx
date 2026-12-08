@@ -25,6 +25,7 @@ import { InvoicesOperations } from "../components/InvoicesOperations";
 import { LiveMeetingScheduler } from "../components/LiveMeetingScheduler";
 import { InternalChatHub } from "../components/InternalChatHub";
 import { SecureContentProtectionWrapper } from "../components/SecureContentProtectionWrapper";
+import { SmartVideoProgressTracker } from "../components/SmartVideoProgressTracker";
 import { api } from "../services/api";
 import { CONTENT_VIEWER_EVENTS, viewerAuditPayload } from "../services/contentViewerAudit";
 
@@ -455,16 +456,22 @@ function ProtectedFilesSecure({ data, user }) {
     if (session?.playbackType === "file" && session.url) {
       if (String(session.mimeType || "").startsWith("video/")) {
         return (
-          <video
-            title={selectedFile.name}
-            src={session.url}
-            controls
-            controlsList="nodownload noremoteplayback"
-            disablePictureInPicture
-            disableRemotePlayback
-            onContextMenu={handleContextMenu}
-            playsInline
-          />
+          <SmartVideoProgressTracker
+            contentId={selectedFile.id}
+            roomId={selectedFile.roomId}
+            courseId={selectedFile.courseId}
+          >
+            <video
+              title={selectedFile.name}
+              src={session.url}
+              controls
+              controlsList="nodownload noremoteplayback"
+              disablePictureInPicture
+              disableRemotePlayback
+              onContextMenu={handleContextMenu}
+              playsInline
+            />
+          </SmartVideoProgressTracker>
         );
       }
 

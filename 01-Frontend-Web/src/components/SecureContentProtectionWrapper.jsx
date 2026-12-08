@@ -1,96 +1,48 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useLanguage, useBilingualText } from "../contexts/LanguageContext";
+import { getOrCreateInstallationId } from "../services/devicePolicy";
 
 /**
- * generateWebFingerprint
+ * getWebInstallationId / getWebFingerprint (compatibility alias)
  *
- * Produces a stable, opaque browser fingerprint using:
- *  - Canvas pixel hash (GPU/font rendering signature)
- *  - User-Agent string
- *  - Screen dimensions + colour depth
- *  - Browser language & timezone
- *  - CPU cores & device memory (when available)
- *
- * This fingerprint is used as a proxy for "stable installation ID" on web
- * and is passed to the backend as the `installationId` field during login /
- * content playback so that the device policy layer can enforce one-device
- * rules correctly.
- *
- * NOTE: This is a deterrence measure, not cryptographically secure identity.
+ * Returns a privacy-preserving, random per-browser installation UUID stored
+ * via `devicePolicy.js` (no Canvas rendering, CPU/memory probing, or invasive
+ * hardware fingerprinting). Used strictly as the opaque `installationId` for
+ * backend one-device policy enforcement.
  */
-export function generateWebFingerprint() {
-  try {
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    canvas.width = 256;
-    canvas.height = 64;
-
-    ctx.textBaseline = "top";
-    ctx.font = "14px 'Arial', sans-serif";
-    ctx.fillStyle = "#f60";
-    ctx.fillRect(125, 1, 62, 20);
-    ctx.fillStyle = "#069";
-    ctx.fillText("AIN-FP-2026 \u0630\u0643\u0627\u0621", 2, 15);
-    ctx.fillStyle = "rgba(102, 204, 0, 0.7)";
-    ctx.fillText("AIN-FP-2026 \u0630\u0643\u0627\u0621", 4, 17);
-
-    const canvasHash = canvas.toDataURL();
-
-    const parts = [
-      navigator.userAgent,
-      navigator.language || "",
-      `${screen.width}x${screen.height}x${screen.colorDepth}`,
-      Intl.DateTimeFormat().resolvedOptions().timeZone || "",
-      String(navigator.hardwareConcurrency || ""),
-      String(navigator.deviceMemory || ""),
-      canvasHash.slice(-64), // tail of the canvas data URL
-    ];
-
-    // Simple djb2-inspired hash over the joined parts
-    let hash = 5381;
-    const combined = parts.join("|");
-    for (let i = 0; i < combined.length; i++) {
-      hash = (hash << 5) + hash + combined.charCodeAt(i);
-      hash |= 0; // keep as 32-bit integer
-    }
-    return `wfp-${Math.abs(hash).toString(16).padStart(8, "0")}`;
-  } catch (_) {
-    return "wfp-unknown";
-  }
+export function getWebInstallationId() {
+  return getOrCreateInstallationId();
 }
 
-// Singleton: compute once per page load and cache.
-let _cachedFingerprint = null;
+export function generateWebFingerprint() {
+  return getOrCreateInstallationId();
+}
+
 export function getWebFingerprint() {
-  if (!_cachedFingerprint) {
-    _cachedFingerprint = generateWebFingerprint();
-  }
-  return _cachedFingerprint;
+  return getOrCreateInstallationId();
 }
 
 /**
  * SecureContentProtectionWrapper
- * Comprehensive Anti-Leakage Deterrent Component for Course Rooms, Videos & Workspaces.
+ * Anti-Leakage Deterrent Component for Course Rooms, Videos & Workspaces.
  *
  * 1. Blocks right-click (contextmenu)
  * 2. Intercepts common save, print, source, and developer-tool shortcuts as a deterrent
  * 3. Detects PrintScreen key presses and shows an intellectual-property reminder
  * 4. Applies CSS styles to prevent text selection and drag-and-drop
  * 5. Displays a polite, firm intellectual property alert banner upon violation attempts
- * 6. Generates and stores a stable Web Device Fingerprint for backend device-policy enforcement
+ * 6. Uses a random opaque browser installation ID for backend device-policy enforcement
  */
 
-export function SecureContentProtectionWrapper({ children, active = true, title }) {
+export function SecureContentProtectionWrapper({ children, active = true }) {
   const { direction } = useLanguage();
   const bt = useBilingualText();
   const [warningMessage, setWarningMessage] = useState(null);
 
-  // Compute fingerprint on mount and store it for later API calls.
+  // Ensure opaque random installation ID is initialized for device-policy headers.
   useEffect(() => {
     if (!active) return;
-    const fp = getWebFingerprint();
-    // Expose on window so any fetch wrapper or API client can read it.
-    window.__ainWebFingerprint = fp;
+    getWebInstallationId();
   }, [active]);
 
   const triggerWarning = useCallback((msg) => {

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { Modal } from "../components/Modal";
+import { ConfirmActionDialog } from "../components/WorkspaceOperations";
 import { useBilingualText } from "../contexts/LanguageContext";
 import { useToast } from "../contexts/ToastContext";
 import { api } from "../services/api";
@@ -29,6 +30,7 @@ export function StudentBookingPage({ user }) {
   const [level, setLevel] = useState("all");
   const [format, setFormat] = useState("all");
   const [selectedTeacher, setSelectedTeacher] = useState(null);
+  const [pendingCancelBooking, setPendingCancelBooking] = useState(null);
   const [bookingForm, setBookingForm] = useState({
     subjectId: "",
     slotId: "",
@@ -102,14 +104,20 @@ export function StudentBookingPage({ user }) {
     setTab("mine");
   };
 
-  const cancelBooking = async (booking) => {
-    if (!window.confirm(tx("هل تريد إلغاء هذا الحجز؟", "Cancel this lesson booking?"))) return;
+  const cancelBooking = (booking) => {
+    setPendingCancelBooking(booking);
+  };
+
+  const confirmCancelBooking = async () => {
+    if (!pendingCancelBooking) return;
     try {
-      await api.cancelLesson(booking.id);
+      await api.cancelLesson(pendingCancelBooking.id);
       setBookings(await api.getLessonBookings());
       showToast(tx("تم إلغاء الحجز", "Booking cancelled"));
     } catch (error) {
       showToast(error.message, "danger");
+    } finally {
+      setPendingCancelBooking(null);
     }
   };
 
@@ -195,6 +203,14 @@ export function StudentBookingPage({ user }) {
           <div className="booking-summary"><div><BookOpen size={19} /><span>{tx("مدة الحصة", "Lesson duration")}</span><strong>{selectedTeacher.duration} {tx("دقيقة", "min")}</strong></div><div><span>{tx("الإجمالي", "Total")}</span><strong>{selectedTeacher.price} {tx("جنيه", "EGP")}</strong></div></div>
         </div>}
       </Modal>
+      <ConfirmActionDialog
+        open={Boolean(pendingCancelBooking)}
+        onClose={() => setPendingCancelBooking(null)}
+        onConfirm={confirmCancelBooking}
+        title={tx("إلغاء الحجز؟", "Cancel this lesson booking?")}
+        description={tx("سيتم إلغاء الموعد المحجوز وإتاحته للطلاب الآخرين.", "The reserved lesson slot will be cancelled and released.")}
+        confirmLabel={tx("تأكيد الإلغاء", "Confirm cancellation")}
+      />
     </>
   );
 }

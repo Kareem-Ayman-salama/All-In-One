@@ -15,6 +15,7 @@ import { useToast } from "../contexts/ToastContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { api } from "../services/api";
+import { sanitizeWhatsAppPhone } from "../utils/phase1Helpers";
 
 function nameOf(item, arabic = true) {
   if (!item) return "";
@@ -269,14 +270,20 @@ export function AcademyProfilePage() {
   const { academies, courses, instructors, loading } = useMarketplace();
   const { showToast } = useToast();
   const { isArabic, copy } = useMarketI18n();
-  const academy = academies.find((item) => item.slug === academySlug && item.public);
-  if (loading) return <MarketplaceShell><main className="academy-profile-main"><div className="market-empty"><Building2 /><h2>{copy("جارٍ تحميل الأكاديمية...", "Loading academy...")}</h2></div></main></MarketplaceShell>;
-  if (!academy) return <Navigate to="/academies" replace />;
   const [courseSearch, setCourseSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
-  const academyCourses = courses.filter((item) => item.academyId === academy.id && item.status === "published");
-  const academyInstructors = instructors.filter((item) => item.organizationId === academy.organizationId && item.active);
+  const academy = academies.find((item) => item.slug === academySlug && item.public);
+
+  const academyCourses = useMemo(() => {
+    if (!academy) return [];
+    return courses.filter((item) => item.academyId === academy.id && item.status === "published");
+  }, [academy, courses]);
+
+  const academyInstructors = useMemo(() => {
+    if (!academy) return [];
+    return instructors.filter((item) => item.organizationId === academy.organizationId && item.active);
+  }, [academy, instructors]);
 
   const filteredCourses = useMemo(() => {
     return academyCourses.filter((course) => {
@@ -292,14 +299,22 @@ export function AcademyProfilePage() {
     return ["all", ...Array.from(set)];
   }, [academyCourses]);
 
+  useMarketplaceSeo(
+    academy ? `${nameOf(academy, isArabic)} | AIN` : "AIN Academies",
+    academy ? (isArabic ? academy.descriptionAr : academy.description) : ""
+  );
+
+  if (loading) return <MarketplaceShell><main className="academy-profile-main"><div className="market-empty"><Building2 /><h2>{copy("جارٍ تحميل الأكاديمية...", "Loading academy...")}</h2></div></main></MarketplaceShell>;
+  if (!academy) return <Navigate to="/academies" replace />;
+
+  const whatsappDigits = sanitizeWhatsAppPhone(academy.phone || academy.whatsapp);
+
   const copyProfileLink = () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
       showToast(copy("تم نسخ رابط الأكاديمية بنجاح!", "Academy link copied to clipboard!"), "success");
     }
   };
-
-  useMarketplaceSeo(`${nameOf(academy, isArabic)} | AIN`, isArabic ? academy.descriptionAr : academy.description);
 
   return (
     <MarketplaceShell>
@@ -395,26 +410,28 @@ export function AcademyProfilePage() {
 
           {/* Quick Contact & Action Buttons */}
           <div style={{ display: "flex", flexDirection: "column", gap: "10px", zIndex: 1, minWidth: "180px" }}>
-            <Button
-              as="a"
-              href={`https://wa.me/201000000000?text=${encodeURIComponent(copy(`مرحباً، أود الاستفسار عن كورسات ${nameOf(academy, isArabic)}`, `Hello, I'd like to ask about ${nameOf(academy, isArabic)} courses`))}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                background: "#25D366",
-                color: "#fff",
-                border: "none",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                fontWeight: 700,
-                boxShadow: "0 4px 12px rgba(37,211,102,0.3)"
-              }}
-            >
-              <MessageCircle size={17} />
-              {copy("تواصل واتساب مباشر", "Chat on WhatsApp")}
-            </Button>
+            {whatsappDigits && (
+              <Button
+                as="a"
+                href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent(copy(`مرحباً، أود الاستفسار عن كورسات ${nameOf(academy, isArabic)}`, `Hello, I'd like to ask about ${nameOf(academy, isArabic)} courses`))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  background: "#25D366",
+                  color: "#fff",
+                  border: "none",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "8px",
+                  fontWeight: 700,
+                  boxShadow: "0 4px 12px rgba(37,211,102,0.3)"
+                }}
+              >
+                <MessageCircle size={17} />
+                {copy("تواصل واتساب مباشر", "Chat on WhatsApp")}
+              </Button>
+            )}
 
             <Button
               variant="outline"
@@ -454,7 +471,7 @@ export function AcademyProfilePage() {
             </div>
             <div>
               <strong style={{ display: "block", fontSize: "18px" }}>{academyCourses.length}</strong>
-              <small style={{ color: "#64748b" }}>{copy("كورسات معتمدة", "Verified Courses")}</small>
+              <small style={{ color: "#64748b" }}>{copy("كورسات منشورة", "Published Courses")}</small>
             </div>
           </div>
 
@@ -463,8 +480,8 @@ export function AcademyProfilePage() {
               <Users size={20} />
             </div>
             <div>
-              <strong style={{ display: "block", fontSize: "18px" }}>{academyInstructors.length || 1}</strong>
-              <small style={{ color: "#64748b" }}>{copy("نخبة المدرسين", "Top Instructors")}</small>
+              <strong style={{ display: "block", fontSize: "18px" }}>{academyInstructors.length}</strong>
+              <small style={{ color: "#64748b" }}>{copy("المدرسون النشطون", "Active Instructors")}</small>
             </div>
           </div>
 
@@ -473,7 +490,7 @@ export function AcademyProfilePage() {
               <Award size={20} />
             </div>
             <div>
-              <strong style={{ display: "block", fontSize: "18px" }}>100%</strong>
+              <strong style={{ display: "block", fontSize: "18px" }}>{copy("متاحة", "Supported")}</strong>
               <small style={{ color: "#64748b" }}>{copy("شهادات إلكترونية بـ QR", "QR Verified Certs")}</small>
             </div>
           </div>
@@ -483,8 +500,8 @@ export function AcademyProfilePage() {
               <ShieldCheck size={20} />
             </div>
             <div>
-              <strong style={{ display: "block", fontSize: "18px" }}>{copy("حماية مشددة", "High Security")}</strong>
-              <small style={{ color: "#64748b" }}>{copy("ضد تسريب المحتوى", "Anti-leakage protected")}</small>
+              <strong style={{ display: "block", fontSize: "18px" }}>{copy("مفعّلة", "Enabled")}</strong>
+              <small style={{ color: "#64748b" }}>{copy("ضوابط حماية المحتوى", "Content protection controls")}</small>
             </div>
           </div>
         </section>

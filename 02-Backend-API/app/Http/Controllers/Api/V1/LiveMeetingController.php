@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
+use App\Models\GuardianStudentLink;
 use App\Models\Instructor;
 use App\Models\LearningSession;
 use App\Models\Organization;
+use App\Models\OrganizationMembership;
+use App\Models\User;
 use App\Services\Operations\OperationRecorder;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -15,10 +18,18 @@ use Illuminate\Validation\Rule;
 
 class LiveMeetingController extends Controller
 {
+    /** @var list<string> */
+    private const ORG_MEETING_MANAGER_ROLES = [
+        'organization_owner',
+        'organization_admin',
+        'staff',
+    ];
+
     public function schedule(Request $request, OperationRecorder $recorder): JsonResponse
     {
         $org = $this->organization($request);
         $user = $request->user();
+        $isOrgWideManager = $user->isSuperAdmin() || $this->isOrganizationMeetingManager($request, $user, $org->id);
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'min:3', 'max:255'],
@@ -51,6 +62,9 @@ class LiveMeetingController extends Controller
                 ->first();
             if (! $instructor) {
                 throw new ApiException('INVALID_INSTRUCTOR', 'The specified instructor was not found in this organization.', 422);
+            }
+            if (! $isOrgWideManager && $instructor->user_id !== $user->id) {
+                throw new ApiException('FORBIDDEN', 'Instructors can only schedule meetings for themselves.', 403);
             }
             $instructorId = $instructor->id;
         } else {
@@ -89,37 +103,107 @@ class LiveMeetingController extends Controller
     public function upcoming(Request $request): JsonResponse
     {
         $user = $request->user();
-        $isOrgAdmin = $request->attributes->has('active_organization');
+        $isSuperAdmin = $user->isSuperAdmin();
+        $org = $request->attributes->get('active_organization');
 
         $query = LearningSession::query()
-            ->with(['batch:id,name,course_id', 'batch.course:id,title,title_ar'])
+            ->with(['batch:id,title,title_ar,course_id', 'batch.course:id,title,title_ar'])
             ->withCount('attendanceRecords')
             ->whereNotNull('meeting_link')
             ->where('ends_at', '>=', $request->string('scope')->toString() === 'all'
                 ? now()->subDays(90)
                 : now()->subHours(2));
 
-        if ($isOrgAdmin) {
+        $isOrgWideManager = false;
+
+        if ($org instanceof Organization) {
             $org = $this->organization($request);
             $query->where('organization_id', $org->id);
-        } elseif (! $user->hasRole('super_admin')) {
-            $userOrgIds = $user->organizationMemberships()->pluck('organization_id');
+            $isOrgWideManager = $isSuperAdmin || $this->isOrganizationMeetingManager($request, $user, $org->id);
+
+            if (! $isOrgWideManager) {
+                $instructorIds = Instructor::query()
+                    ->where('organization_id', $org->id)
+                    ->where('user_id', $user->id)
+                    ->pluck('id');
+
+                $linkedStudentIds = GuardianStudentLink::query()
+                    ->where('organization_id', $org->id)
+                    ->where('guardian_id', $user->id)
+                    ->where('status', 'active')
+                    ->pluck('student_id');
+
+                $accessibleStudentIds = collect([$user->id])
+                    ->merge($linkedStudentIds)
+                    ->unique()
+                    ->values();
+
+                $query->where(function ($sub) use ($user, $instructorIds, $accessibleStudentIds): void {
+                    if ($instructorIds->isNotEmpty()) {
+                        $sub->whereIn('instructor_id', $instructorIds)
+                            ->orWhere('created_by', $user->id);
+                    } else {
+                        $sub->where('created_by', $user->id);
+                    }
+
+                    $sub->orWhereHas('batch.enrollments', function ($enrollmentQuery) use ($accessibleStudentIds): void {
+                        $enrollmentQuery->whereIn('student_id', $accessibleStudentIds)
+                            ->where('status', 'active');
+                    });
+                });
+            }
+        } elseif (! $isSuperAdmin) {
+            $activeOrgIds = $user->organizationMemberships()
+                ->where('status', 'active')
+                ->pluck('organization_id');
+
+            if ($activeOrgIds->isEmpty()) {
+                return ApiResponse::success($request, []);
+            }
+
+            $managedOrgIds = $user->organizationMemberships()
+                ->where('status', 'active')
+                ->whereHas('role', function ($roleQuery): void {
+                    $roleQuery->whereIn('name', self::ORG_MEETING_MANAGER_ROLES);
+                })
+                ->pluck('organization_id');
+
             $userInstructorIds = Instructor::query()
+                ->whereIn('organization_id', $activeOrgIds)
                 ->where('user_id', $user->id)
                 ->pluck('id');
 
-            $query->whereIn('organization_id', $userOrgIds)
-                ->where(function ($sub) use ($user, $userInstructorIds): void {
-                    $sub->whereIn('instructor_id', $userInstructorIds)
-                        ->orWhere('created_by', $user->id)
-                        ->orWhereHas('batch.enrollments', function ($enrollmentQuery) use ($user): void {
-                            $enrollmentQuery->where('student_id', $user->id)
-                                ->where('status', 'active');
-                        });
+            $linkedStudentIds = GuardianStudentLink::query()
+                ->whereIn('organization_id', $activeOrgIds)
+                ->where('guardian_id', $user->id)
+                ->where('status', 'active')
+                ->pluck('student_id');
+
+            $accessibleStudentIds = collect([$user->id])
+                ->merge($linkedStudentIds)
+                ->unique()
+                ->values();
+
+            $query->whereIn('organization_id', $activeOrgIds)
+                ->where(function ($sub) use ($user, $managedOrgIds, $userInstructorIds, $accessibleStudentIds): void {
+                    $sub->where('created_by', $user->id);
+
+                    if ($managedOrgIds->isNotEmpty()) {
+                        $sub->orWhereIn('organization_id', $managedOrgIds);
+                    }
+
+                    if ($userInstructorIds->isNotEmpty()) {
+                        $sub->orWhereIn('instructor_id', $userInstructorIds);
+                    }
+
+                    $sub->orWhereHas('batch.enrollments', function ($enrollmentQuery) use ($accessibleStudentIds): void {
+                        $enrollmentQuery->whereIn('student_id', $accessibleStudentIds)
+                            ->where('status', 'active');
+                    });
                 });
         }
 
-        if (! $isOrgAdmin && ! $user->hasRole('super_admin')) {
+        if (! $isOrgWideManager && ! $isSuperAdmin) {
             $query->with(['attendanceRecords' => function ($attendanceQuery) use ($user): void {
                 $attendanceQuery->where('student_id', $user->id)->select([
                     'id',
@@ -145,6 +229,20 @@ class LiveMeetingController extends Controller
         return ApiResponse::success($request, $items);
     }
 
+    private function isOrganizationMeetingManager(Request $request, User $user, string $organizationId): bool
+    {
+        $membership = $request->attributes->get('organization_membership');
+        if ($membership instanceof OrganizationMembership
+            && $membership->organization_id === $organizationId
+            && $membership->status === 'active') {
+            $roleName = $membership->role?->name;
+
+            return is_string($roleName) && in_array($roleName, self::ORG_MEETING_MANAGER_ROLES, true);
+        }
+
+        return $user->hasRole(self::ORG_MEETING_MANAGER_ROLES, $organizationId);
+    }
+
     private function organization(Request $request): Organization
     {
         $org = $request->attributes->get('active_organization');
@@ -161,7 +259,7 @@ class LiveMeetingController extends Controller
 
         // Verify caller membership in the resolved organization (unless platform super_admin)
         $user = $request->user();
-        if ($user && ! $user->hasRole('super_admin')) {
+        if ($user && ! $user->isSuperAdmin()) {
             $hasMembership = $user->organizationMemberships()
                 ->where('organization_id', $org->id)
                 ->where('status', 'active')

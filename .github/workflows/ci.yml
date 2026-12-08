@@ -97,6 +97,11 @@ jobs:
       - name: Check formatting
         run: vendor/bin/pint --test
 
+      - name: Ensure Laravel runtime directories
+        run: |
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/framework/testing storage/logs bootstrap/cache
+          chmod -R 775 storage bootstrap/cache
+
       - name: Run backend tests
         run: php artisan test
 

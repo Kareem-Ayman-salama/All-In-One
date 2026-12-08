@@ -3867,10 +3867,15 @@ input[type="range"] {
 /* Final navigation and footer proportions. */
 html { scroll-padding-top: 92px; }
 body > main { padding-top: 74px; }
-.site-header { position: fixed; inset-block-start: 0; inset-inline: 0; width: 100%; }
+.site-header { position: fixed; inset-block-start: 0; inset-inline: 0; width: 100%; z-index: 60; }
+.site-header .site-nav { width: min(100% - 32px, 1280px); max-width: 1280px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.site-header .brand { flex-shrink: 0; white-space: nowrap; }
+.site-header .nav-menu { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 2px; flex-wrap: nowrap; }
+.site-header .nav-actions,
+.site-header .nav-actions-desktop { flex-shrink: 0; white-space: nowrap; }
 .site-header .nav-menu a,
 .site-header .nav-menu button,
-.site-header .ghost-link { color: #273449; font-size: 14px; font-weight: 800; }
+.site-header .ghost-link { color: #273449; font-size: 12.5px; font-weight: 800; white-space: nowrap; padding-inline: 7px; }
 .site-header .nav-menu a:hover,
 .site-header .nav-menu button:hover,
 .site-header .ghost-link:hover { color: #081225; }
@@ -4789,14 +4794,27 @@ body > main { padding-top: 74px; }
 }
 
 .preview-floating-card.top-float {
-  top: 24px;
-  inset-inline-start: -24px;
+  top: -18px;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  inset-inline-start: -16px;
+  inset-inline-end: auto;
+  width: max-content;
+  max-width: 260px;
+  z-index: 4;
 }
 
 .preview-floating-card.bottom-float {
-  bottom: 24px;
-  inset-inline-end: -24px;
+  top: auto;
+  bottom: -14px;
+  left: auto;
+  right: auto;
+  inset-inline-end: -16px;
   inset-inline-start: auto;
+  width: max-content;
+  max-width: 260px;
+  z-index: 4;
 }
 
 /* ==========================================================================
@@ -5320,9 +5338,11 @@ body > main { padding-top: 74px; }
 
 /* Floating card center position in hero */
 .preview-floating-card.center-float {
-  top: 48%;
-  inset-inline-start: -28px;
+  top: 46%;
+  bottom: auto;
+  inset-inline-start: -24px;
   border-color: rgba(245, 158, 11, 0.4);
+  z-index: 4;
 }
 
 .preview-floating-card strong {

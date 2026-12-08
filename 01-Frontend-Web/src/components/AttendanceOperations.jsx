@@ -793,21 +793,13 @@ export function StudentAttendancePage({ guardian = false }) {
               </article>
             ))
           ) : (
-            <div style={{ padding: "18px", background: "var(--panel)", border: "1px solid var(--border)", borderRadius: "10px", display: "grid", gap: "10px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <h3 style={{ margin: "0 0 4px", fontSize: "16px", fontWeight: "bold" }}>{isArabic ? "مشروع معمارية الأنظمة وقواعد البيانات" : "Software Architecture & Database Systems Project"}</h3>
-                  <small style={{ color: "var(--text-muted, #888)" }}>{isArabic ? "تم التسليم قبل يومين" : "Submitted 2 days ago"}</small>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <Badge tone="success">{isArabic ? "تم التصحيح والاعتماد" : "Graded & Approved"}</Badge>
-                  <strong style={{ fontSize: "18px", color: "var(--primary, #16458F)" }}>95 / 100</strong>
-                </div>
-              </div>
-              <div style={{ background: "var(--surface-subtle, #f8fafc)", padding: "12px", borderRadius: "8px", borderRight: isArabic ? "4px solid #10b981" : "none", borderLeft: isArabic ? "none" : "4px solid #10b981" }}>
-                <strong>{isArabic ? "تقييم المدرس:" : "Instructor Feedback:"}</strong>
-                <p style={{ margin: "4px 0 0", color: "#334155" }}>{isArabic ? "عمل متميز جداً وتنظيم متقن للمخطط والتوثيق البرمجي. أحسنت!" : "Outstanding work with excellent database schema design and comprehensive documentation. Well done!"}</p>
-              </div>
+            <div style={{ padding: "24px", background: "var(--panel)", border: "1px solid var(--border)", borderRadius: "10px", textAlign: "center", color: "var(--text-muted, #64748b)" }}>
+              <strong>{isArabic ? "لا توجد تسليمات واجبات مسجلة بعد" : "No assignment submissions recorded yet"}</strong>
+              <p style={{ margin: "6px 0 0", fontSize: "13px" }}>
+                {isArabic
+                  ? "ستظهر هنا درجات وملاحظات المعلم فور تسليم الطالب لأول واجب."
+                  : "Grades and instructor feedback will appear here as soon as the student submits an assignment."}
+              </p>
             </div>
           )}
         </section>
@@ -840,17 +832,13 @@ export function StudentAttendancePage({ guardian = false }) {
               </article>
             ))
           ) : (
-            <div style={{ padding: "18px", background: "var(--panel)", border: "1px solid var(--border)", borderRadius: "10px", display: "grid", gap: "10px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <h3 style={{ margin: "0 0 4px", fontSize: "16px", fontWeight: "bold" }}>{isArabic ? "اختبار مفاهيم هندسة البرمجيات والذكاء الاصطناعي" : "Software Engineering & AI Fundamental Assessment"}</h3>
-                  <small style={{ color: "var(--text-muted, #888)" }}>{isArabic ? "المدة: 30 دقيقة · درجة النجاح المطلوبة: 70%" : "Duration: 30 mins · Passing Score: 70%"}</small>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <Badge tone="success">{isArabic ? "اجتياز بتفوق 🎉" : "Passed with Excellence 🎉"}</Badge>
-                  <strong style={{ fontSize: "20px", color: "#10b981" }}>19 / 20 (95%)</strong>
-                </div>
-              </div>
+            <div style={{ padding: "24px", background: "var(--panel)", border: "1px solid var(--border)", borderRadius: "10px", textAlign: "center", color: "var(--text-muted, #64748b)" }}>
+              <strong>{isArabic ? "لا توجد محاولات اختبارات مسجلة بعد" : "No quiz attempts recorded yet"}</strong>
+              <p style={{ margin: "6px 0 0", fontSize: "13px" }}>
+                {isArabic
+                  ? "ستظهر هنا نتائج الاختبارات التفاعلية ونسب الاجتياز فور إكمال الطالب لأول اختبار."
+                  : "Quiz scores and pass statuses will appear here once the student completes an assessment."}
+              </p>
             </div>
           )}
         </section>

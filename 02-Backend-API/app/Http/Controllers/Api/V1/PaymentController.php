@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\PaymentWebhookEvent;
 use App\Services\Bookings\BookingService;
 use App\Services\Guardians\GuardianConsentService;
+use App\Services\Operations\OperationRecorder;
 use App\Services\Payments\FinancialReconciliationService;
 use App\Services\Payments\PaymobGatewayService;
 use App\Support\ApiResponse;
@@ -236,7 +237,7 @@ class PaymentController extends Controller
     }
 
     /**
-     * Run financial reconciliation report.
+     * Run read-only financial reconciliation report.
      */
     public function reconciliation(Request $request, FinancialReconciliationService $reconciliationService): JsonResponse
     {
@@ -252,33 +253,81 @@ class PaymentController extends Controller
             'auto_fix' => ['nullable', 'boolean'],
         ]);
 
-        $targetOrgId = $validated['organization_id'] ?? null;
-        if (! $user->hasRole('super_admin')) {
-            if ($targetOrgId) {
-                if (! $this->canManageOrganizationPayments($user, $targetOrgId)) {
-                    throw new ApiException('FORBIDDEN', 'You are not authorized to view reconciliation for this organization.', 403);
-                }
-            } else {
-                // Default to user's first administered organization
-                $membership = $user->organizationMemberships()
-                    ->where('status', 'active')
-                    ->first();
-                $targetOrgId = $membership?->organization_id;
-                if (! $targetOrgId) {
-                    throw new ApiException('FORBIDDEN', 'No organization access found.', 403);
-                }
-            }
+        if (filter_var($validated['auto_fix'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            throw new ApiException(
+                'METHOD_NOT_ALLOWED',
+                'Reconciliation auto-fix mutates financial records and must be requested via POST /api/v1/payments/reconciliation/fix.',
+                405,
+            );
         }
+
+        $targetOrgId = $this->resolveAuthorizedReconciliationOrgId(
+            $user,
+            $validated['organization_id'] ?? null,
+        );
 
         $from = ! empty($validated['from']) ? Carbon::parse($validated['from'])->startOfDay() : null;
         $to = ! empty($validated['to']) ? Carbon::parse($validated['to'])->endOfDay() : null;
-        $autoFix = filter_var($validated['auto_fix'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         $report = $reconciliationService->reconcile(
             from: $from,
             to: $to,
             organizationId: $targetOrgId,
-            autoFix: $autoFix,
+            autoFix: false,
+        );
+
+        return ApiResponse::success($request, $report);
+    }
+
+    /**
+     * Execute audited financial reconciliation auto-fix (POST only).
+     */
+    public function reconcileFix(
+        Request $request,
+        FinancialReconciliationService $reconciliationService,
+        OperationRecorder $recorder,
+    ): JsonResponse {
+        $user = $request->user();
+        if (! $user) {
+            throw new ApiException('AUTHENTICATION_REQUIRED', 'Authentication required.', 401);
+        }
+
+        $validated = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+            'organization_id' => ['nullable', 'uuid', 'exists:organizations,id'],
+        ]);
+
+        $targetOrgId = $this->resolveAuthorizedReconciliationOrgId(
+            $user,
+            $validated['organization_id'] ?? null,
+        );
+
+        $from = ! empty($validated['from']) ? Carbon::parse($validated['from'])->startOfDay() : null;
+        $to = ! empty($validated['to']) ? Carbon::parse($validated['to'])->endOfDay() : null;
+
+        $report = $reconciliationService->reconcile(
+            from: $from,
+            to: $to,
+            organizationId: $targetOrgId,
+            autoFix: true,
+        );
+
+        $recorder->record(
+            'payment.reconciliation_auto_fix',
+            'organization',
+            $targetOrgId ?? $user->id,
+            $targetOrgId,
+            $user->id,
+            [
+                'from' => $from?->toIso8601String(),
+                'to' => $to?->toIso8601String(),
+                'organizationId' => $targetOrgId,
+            ],
+            [
+                'fixedCount' => count($report['fixes_applied'] ?? []),
+            ],
+            $request,
         );
 
         return ApiResponse::success($request, $report);
@@ -395,12 +444,49 @@ class PaymentController extends Controller
     }
 
     /**
-     * Check if a user has staff/admin/finance permissions to inspect or manage payments for an organization.
+     * Resolve and verify the target organization ID for payment reconciliation.
+     */
+    private function resolveAuthorizedReconciliationOrgId(mixed $user, ?string $requestedOrgId): ?string
+    {
+        if (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) {
+            return $requestedOrgId;
+        }
+
+        if ($requestedOrgId !== null) {
+            if (! $this->canManageOrganizationPayments($user, $requestedOrgId)) {
+                throw new ApiException('FORBIDDEN', 'You are not authorized to access payment reconciliation for this organization.', 403);
+            }
+
+            return $requestedOrgId;
+        }
+
+        if (method_exists($user, 'organizationMemberships')) {
+            $memberships = $user->organizationMemberships()
+                ->where('status', 'active')
+                ->get(['organization_id']);
+
+            foreach ($memberships as $membership) {
+                if ($this->canManageOrganizationPayments($user, $membership->organization_id)) {
+                    return $membership->organization_id;
+                }
+            }
+        }
+
+        throw new ApiException('FORBIDDEN', 'You are not authorized to access payment reconciliation.', 403);
+    }
+
+    /**
+     * Check if a user has finance/admin permissions to inspect or manage payments for an organization.
+     * Note: subscriptions.view is intentionally excluded because non-billing student roles may view their own subscription status.
      */
     private function canManageOrganizationPayments(mixed $user, ?string $organizationId): bool
     {
         if (! $user || ! $organizationId) {
             return false;
+        }
+
+        if (method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) {
+            return true;
         }
 
         if (method_exists($user, 'hasRole') && $user->hasRole(['owner', 'organization_owner', 'admin', 'organization_admin', 'finance'], $organizationId)) {
@@ -414,7 +500,6 @@ class PaymentController extends Controller
                 ->whereHas('role.permissions', function ($pq) {
                     $pq->whereIn('name', [
                         'organization.manage_billing',
-                        'subscriptions.view',
                         'subscriptions.manage',
                         'platform.payments.view',
                         'finance.view',

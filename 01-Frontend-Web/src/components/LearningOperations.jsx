@@ -203,39 +203,6 @@ export function MemberDashboard({ data, user }) {
       </div>
     </section>
 
-    {/* DAILY ACADEMIC FOCUS & STREAK BAR */}
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: "16px",
-        flexWrap: "wrap",
-        background: "linear-gradient(90deg, rgba(37,99,235,0.08) 0%, rgba(245,158,11,0.08) 100%)",
-        border: "1px solid rgba(37,99,235,0.18)",
-        borderRadius: "14px",
-        padding: "12px 18px",
-        margin: "18px 0"
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-        <span style={{ fontSize: "24px" }}>🔥</span>
-        <div>
-          <strong style={{ display: "block", fontSize: "14px", color: "var(--text-heading, #0f172a)" }}>
-            {tx("شعلة الالتزام الأكاديمي (4 أيام متتالية)", "Academic Study Streak (4 Consecutive Days)")}
-          </strong>
-          <span style={{ fontSize: "12px", color: "var(--text-muted, #64748b)" }}>
-            {tx("استمر في المذاكرة اليوم للحفاظ على شعلتك ومضاعفة نقاط خبرتك (XP Boost x1.5)!", "Study today to keep your streak alive and unlock an XP multiplier (1.5x)!")}
-          </span>
-        </div>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <span style={{ background: "rgba(16,185,129,0.12)", color: "#065f46", padding: "4px 10px", borderRadius: "999px", fontSize: "12px", fontWeight: "bold", border: "1px solid rgba(16,185,129,0.25)" }}>
-          {tx("🎯 هدف اليوم: مراجعة الدرس 04 وحل الكويز", "🎯 Today's Goal: Review Lesson 04 & Quiz")}
-        </span>
-      </div>
-    </div>
-
     {primaryCourse && (
       <section className="member-continue-learning-card">
         <div className="continue-learning-badge">
@@ -245,13 +212,15 @@ export function MemberDashboard({ data, user }) {
         <div className="continue-learning-content">
           <div className="continue-learning-details">
             <h3>{titleFor(primaryCourse, tx)}</h3>
-            <p>{primaryCourse.category} · {primaryCourse.instructor}</p>
-            <div className="continue-learning-progress">
-              <div className="progress-bar-wrap">
-                <div className="progress-bar-fill" style={{ width: "68%" }} />
+            <p>{[primaryCourse.category, primaryCourse.instructor].filter(Boolean).join(" · ")}</p>
+            {typeof primaryCourse.progress === "number" && (
+              <div className="continue-learning-progress">
+                <div className="progress-bar-wrap">
+                  <div className="progress-bar-fill" style={{ width: `${Math.min(100, Math.max(0, primaryCourse.progress))}%` }} />
+                </div>
+                <span className="progress-label">{Math.round(primaryCourse.progress)}% {tx("مكتمل", "completed")}</span>
               </div>
-              <span className="progress-label">68% {tx("مكتمل", "completed")}</span>
-            </div>
+            )}
           </div>
           <div className="continue-learning-action">
             <Button as={Link} to="/end-user/courses" variant="primary">
@@ -303,100 +272,9 @@ export function MemberDashboard({ data, user }) {
         <div className="stat-icon-wrap"><Award size={22} /></div>
         <div className="stat-info">
           <span>{tx("الشهادات والإنجازات", "Certificates")}</span>
-          <strong>{data.files?.length || 1}</strong>
+          <strong>{Array.isArray(data.certificates) ? data.certificates.length : 0}</strong>
         </div>
       </Link>
-    </section>
-
-    {/* STUDENT GAMIFICATION, XP & LEADERBOARD SHOWCASE */}
-    <section
-      style={{
-        background: "linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)",
-        borderRadius: "18px",
-        padding: "24px",
-        color: "#fff",
-        margin: "24px 0",
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-        gap: "24px",
-        alignItems: "center",
-        boxShadow: "0 8px 24px rgba(49, 46, 129, 0.15)"
-      }}
-    >
-      <div>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-          <span style={{ background: "rgba(255,255,255,0.18)", padding: "4px 10px", borderRadius: "999px", fontSize: "12px", fontWeight: "bold" }}>
-            🏆 {tx("المستوى الأكاديمي", "Academic Level")}
-          </span>
-          <span style={{ color: "#a5b4fc", fontSize: "12px" }}>
-            {tx("الترتيب الحالي: #2 في دفعتك 🥈", "Current Rank: #2 in cohort 🥈")}
-          </span>
-        </div>
-
-        <h3 style={{ fontSize: "20px", fontWeight: "800", margin: "0 0 10px 0", color: "#fff" }}>
-          {tx("نقاط الخبرة والإنجازات (480 XP)", "Experience Points & Achievements (480 XP)")}
-        </h3>
-
-        {/* Level progress bar */}
-        <div style={{ marginBottom: "16px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "4px", color: "#c7d2fe" }}>
-            <span>{tx("المستوى الفضي (Silver)", "Silver Tier")}</span>
-            <span>480 / 600 XP ({tx("باقي 120 نقطة للذهبي", "120 XP to Gold")})</span>
-          </div>
-          <div style={{ width: "100%", height: "8px", borderRadius: "999px", background: "rgba(255,255,255,0.2)", overflow: "hidden" }}>
-            <div style={{ width: "80%", height: "100%", background: "#fbbf24", borderRadius: "999px" }} />
-          </div>
-        </div>
-
-        {/* Badges showcase */}
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <span style={{ background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.2)", padding: "4px 10px", borderRadius: "8px", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-            🌟 {tx("نجم الحضور", "Attendance Star")}
-          </span>
-          <span style={{ background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.2)", padding: "4px 10px", borderRadius: "8px", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-            🎯 {tx("العلامة الكاملة", "Quiz Master")}
-          </span>
-          <span style={{ background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.2)", padding: "4px 10px", borderRadius: "8px", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-            📝 {tx("بطل الواجبات", "Assignment Ace")}
-          </span>
-        </div>
-      </div>
-
-      {/* Cohort Leaderboard Preview */}
-      <div style={{ background: "rgba(255,255,255,0.08)", borderRadius: "14px", padding: "16px", border: "1px solid rgba(255,255,255,0.15)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-          <strong style={{ fontSize: "14px", color: "#e0e7ff" }}>
-            🥇 {tx("لوحة المتصدرين في دفعتك", "Cohort Leaderboard")}
-          </strong>
-          <small style={{ color: "#a5b4fc" }}>{tx("تحديث فوري", "Live")}</small>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "13px", padding: "6px 8px", background: "rgba(255,255,255,0.06)", borderRadius: "8px" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <strong>1. 🥇</strong>
-              <span>أحمد سامي</span>
-            </span>
-            <span style={{ fontWeight: "bold", color: "#fbbf24" }}>620 XP</span>
-          </div>
-
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "13px", padding: "6px 8px", background: "rgba(251, 191, 36, 0.2)", borderRadius: "8px", border: "1px solid #fbbf24" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <strong>2. 🥈</strong>
-              <span>{user.name} ({tx("أنت", "You")})</span>
-            </span>
-            <span style={{ fontWeight: "bold", color: "#fbbf24" }}>480 XP</span>
-          </div>
-
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "13px", padding: "6px 8px", background: "rgba(255,255,255,0.06)", borderRadius: "8px" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <strong>3. 🥉</strong>
-              <span>مريم خالد</span>
-            </span>
-            <span style={{ fontWeight: "bold", color: "#fbbf24" }}>450 XP</span>
-          </div>
-        </div>
-      </div>
     </section>
 
     <section className="member-dashboard-grid">

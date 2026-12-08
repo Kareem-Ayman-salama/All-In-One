@@ -42,6 +42,7 @@ import { api } from "../services/api";
 import { getAuthErrorMessage } from "../services/authErrors";
 import { Button } from "./Button";
 import { PasswordInput, PasswordStrength } from "./PasswordInput";
+import { ConfirmActionDialog } from "./WorkspaceOperations";
 
 const accentColors = [
   { id: "#16458f", nameAr: "أزرق ملكي (AIN)", nameEn: "Royal Blue" },
@@ -282,19 +283,24 @@ export function AccountSettings({ user = {}, workspaceLabel = "Workspace" }) {
     }
   };
 
-  const handleEmergencySignOut = async () => {
-    if (window.confirm(language === "ar" ? "هل أنت متأكد من رغبتك في تسجيل الخروج من كافة الأجهزة والجلسات الأخرى؟" : "Are you sure you want to sign out from all other active sessions?")) {
-      try {
-        await api.revokeOtherSessions();
-        showToast(
-          language === "ar"
-            ? "تم إبطال كافة الجلسات الأخرى بنجاح"
-            : "All other sessions have been revoked",
-          "success"
-        );
-      } catch (error) {
-        showToast(getAuthErrorMessage(error, t), "danger");
-      }
+  const [confirmSignOutOpen, setConfirmSignOutOpen] = useState(false);
+
+  const handleEmergencySignOut = () => {
+    setConfirmSignOutOpen(true);
+  };
+
+  const confirmEmergencySignOut = async () => {
+    setConfirmSignOutOpen(false);
+    try {
+      await api.revokeOtherSessions();
+      showToast(
+        language === "ar"
+          ? "تم إبطال كافة الجلسات الأخرى بنجاح"
+          : "All other sessions have been revoked",
+        "success"
+      );
+    } catch (error) {
+      showToast(getAuthErrorMessage(error, t), "danger");
     }
   };
 
@@ -1056,6 +1062,14 @@ export function AccountSettings({ user = {}, workspaceLabel = "Workspace" }) {
             </SettingsSectionCard>
           )}
         </main>
+        <ConfirmActionDialog
+          open={confirmSignOutOpen}
+          onClose={() => setConfirmSignOutOpen(false)}
+          onConfirm={confirmEmergencySignOut}
+          title={language === "ar" ? "تسجيل الخروج من كافة الأجهزة الأخرى؟" : "Sign out from all other sessions?"}
+          description={language === "ar" ? "سيتم إنهاء جميع الجلسات النشطة على الأجهزة الأخرى مع الإبقاء على جلستك الحالية." : "All active sessions on other devices will be revoked while keeping your current session signed in."}
+          confirmLabel={language === "ar" ? "إنهاء الجلسات الأخرى" : "Revoke other sessions"}
+        />
     </div>
   );
 }

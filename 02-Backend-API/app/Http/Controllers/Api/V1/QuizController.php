@@ -350,8 +350,8 @@ class QuizController extends Controller
                     $type = in_array($rawType, ['true_false', 'tf', 'صح_خطأ', 'صح/خطأ'], true) ? 'true_false' : 'mcq';
 
                     if ($type === 'true_false') {
-                        $opts = ['True', 'False'];
-                        $ans = (isset($cols[2]) && in_array(mb_strtolower(trim($cols[2])), ['true', 'صح', '1', 't'], true)) ? 'True' : 'False';
+                        $opts = ['true', 'false'];
+                        $ans = (isset($cols[2]) && in_array(mb_strtolower(trim($cols[2])), ['true', 'صح', '1', 't'], true)) ? 'true' : 'false';
                         $pts = isset($cols[3]) ? (int) $cols[3] : 10;
                         $exp = isset($cols[4]) ? trim($cols[4]) : null;
                     } else {
@@ -479,11 +479,30 @@ class QuizController extends Controller
 
     private function answersMatch(string $type, mixed $submitted, mixed $expected): bool
     {
+        if ($type === 'true_false') {
+            return $this->normalizeBooleanAnswer($submitted) === $this->normalizeBooleanAnswer($expected);
+        }
+
         if ($type !== 'short_answer') {
-            return (string) $submitted === (string) $expected;
+            return trim((string) $submitted) === trim((string) $expected);
         }
 
         return $this->normalizeArabicAnswer($submitted) === $this->normalizeArabicAnswer($expected);
+    }
+
+    private function normalizeBooleanAnswer(mixed $value): string
+    {
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+
+        $normalized = mb_strtolower(trim((string) $value), 'UTF-8');
+
+        return match ($normalized) {
+            'true', '1', 't', 'yes', 'صح', 'صحيح' => 'true',
+            'false', '0', 'f', 'no', 'خطأ', 'خطا' => 'false',
+            default => $normalized,
+        };
     }
 
     private function normalizeArabicAnswer(mixed $value): string

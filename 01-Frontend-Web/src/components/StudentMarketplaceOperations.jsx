@@ -143,6 +143,7 @@ export function StudentMarketplaceCourses({ user }) {
 
 export function StudentCourseWorkspace({ user }) {
   const [params] = useSearchParams();
+  const [activeTab, setActiveTab] = useState("overview");
   const tx = useBilingualText();
   const { language } = useLanguage();
   const isArabic = language === "ar";
@@ -164,7 +165,6 @@ export function StudentCourseWorkspace({ user }) {
     );
   }
 
-  const [activeTab, setActiveTab] = useState("overview");
   const course = courses.find((item) => item.id === enrollment.courseId);
   const batch = batches.find((item) => item.id === enrollment.batchId);
   const academy = academies.find((item) => item.id === course?.academyId);

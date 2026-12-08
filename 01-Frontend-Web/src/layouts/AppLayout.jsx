@@ -38,6 +38,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useWorkspace } from "../contexts/WorkspaceContext";
 import { useOrganization } from "../contexts/OrganizationContext";
+import { shouldShowUpgradeCta } from "../utils/phase1Helpers";
 import { roleDestination } from "../domain/organization";
 
 const icons = {
@@ -241,9 +242,8 @@ export function AppLayout({ appTitle, user, nav, children }) {
         </nav>
 
         <div className="stitch-sidebar-bottom">
-          <button className="stitch-nav-item stitch-sidebar-action" type="button" onClick={() => { setMobileOpen(false); setSearchOpen(true); }}><Search size={20} /><span>{t.shell.search}</span></button>
           <button className="stitch-nav-item stitch-help-link" type="button" onClick={() => setHelpOpen(true)}><HelpCircle size={20} /><span>{t.shell.help}</span></button>
-          {appTitle !== "End User" && <button className="stitch-upgrade" type="button" onClick={() => navigate(nav.find((item) => item.id === "subscription" || item.id === "subscriptions")?.path || "#")}>{t.shell.upgrade}</button>}
+          {shouldShowUpgradeCta(user) && <button className="stitch-upgrade" type="button" onClick={() => navigate(nav.find((item) => item.id === "subscription" || item.id === "subscriptions")?.path || "#")}>{t.shell.upgrade}</button>}
         </div>
       </aside>
 

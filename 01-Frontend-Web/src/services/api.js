@@ -798,7 +798,22 @@ export const api = {
   renewGuardianConsent: (id) => httpClient(`/guardian/consents/${id}/renew`, {
     method: "POST"
   }).then(camelize),
-  getStudentGuardianConsentStatus: () => httpClient("/student/guardian-consent-status").then(camelize)
+  getStudentGuardianConsentStatus: () => httpClient("/student/guardian-consent-status").then(camelize),
+  bulkImportQuizQuestions: (organizationId, quizId, payload) => httpClient(
+    `${organizationPath(organizationId, "quizzes")}/${quizId}/bulk-import`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }
+  ).then(camelize),
+  createPilotAcademy: (payload) => httpClient("/admin/pilot-academies", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  }).then(camelize),
+  reconcilePaymentsFix: (payload = {}) => httpClient("/payments/reconciliation/fix", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  }).then(camelize)
 };
 
 export const apiService = {

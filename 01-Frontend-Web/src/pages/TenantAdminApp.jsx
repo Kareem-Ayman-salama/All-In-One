@@ -27,7 +27,8 @@ import {
   Users
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Navigate, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
+import { isCorporateOrganization } from "../utils/phase1Helpers";
 import { AccountSettings } from "../components/AccountSettings";
 import {
   AttendanceManagementPage,
@@ -257,7 +258,8 @@ function Dashboard({ data, user }) {
   const { academies, instructors, courses, batches, bookings, enrollments } = useMarketplace();
   const { assignments, submissions, quizzes } = useLearning();
   const organizationId = activeOrganization?.id;
-  const soloInstructor = activeOrganization?.settings?.workspace_mode === "solo_instructor";
+  const isCompany = isCorporateOrganization(activeOrganization);
+  const soloInstructor = !isCompany && activeOrganization?.settings?.workspace_mode === "solo_instructor";
   const instructorName = activeOrganization?.settings?.instructor_display_name || user?.name || "";
   const publishedCourses = courses.filter((item) => item.organizationId === organizationId && item.status === "published").length;
   const activeBatches = batches.filter((item) => item.organizationId === organizationId && ["open", "in_progress"].includes(item.status)).length;
@@ -265,15 +267,44 @@ function Dashboard({ data, user }) {
   const pendingBookings = pendingBookingsList.length;
   const activeEnrollments = enrollments.filter((item) => item.organizationId === organizationId && item.status === "active").length;
   const pendingSubmissions = submissions?.filter((s) => s.status === "submitted").length || 0;
+  const scheduledEventsCount = events?.length || 0;
+  const membersCount = data.members?.length || 0;
+  const protectedFilesCount = (data.files || []).filter((item) => item.protected !== false).length;
 
   const subscriptionEnd = activeMembership?.subscription?.currentPeriodEndsAt
     || activeOrganization?.currentPeriodEndsAt
-    || (activeOrganization?.subscriptionStatus === "active" ? new Date(Date.now() + 30 * 86400000).toISOString() : null);
+    || null;
   const subscriptionDays = subscriptionEnd
     ? Math.max(0, Math.ceil((new Date(subscriptionEnd) - new Date()) / 86400000))
     : null;
   const planName = activeOrganization?.planName || activeOrganization?.plan || tx("بدون باقة", "No plan");
   const academy = academies.find((item) => item.organizationId === organizationId);
+  const corporateSteps = [
+    {
+      title: tx("أنشئ غرف العمل الخاصة", "Create private workspaces"),
+      description: tx("نظم المستندات والمشاريع لكل إدارة في غرفة مستقلة.", "Organize documents and teams into dedicated rooms."),
+      href: "/tenant-admin/rooms",
+      done: Boolean(data.rooms?.length)
+    },
+    {
+      title: tx("ارفع ملفاتك المحمية", "Upload protected files"),
+      description: tx("شارك الملفات الحساسة مع العلامة المائية ومنع التحميل.", "Share confidential assets with watermarks and download protection."),
+      href: "/tenant-admin/files",
+      done: Boolean(data.files?.length)
+    },
+    {
+      title: tx("ادعُ أعضاء الفريق", "Invite team members"),
+      description: tx("حدد الصلاحيات والوصول لكل عضو في المؤسسة.", "Assign roles and workspace access to your team."),
+      href: "/tenant-admin/members",
+      done: membersCount > 1
+    },
+    {
+      title: tx("راجع سياسات الأمان والأجهزة", "Review security & devices"),
+      description: tx("تابع الأجهزة المعتمدة وسجل الجلسات النشطة.", "Monitor approved devices and active sessions."),
+      href: "/tenant-admin/security",
+      done: true
+    }
+  ];
   const standardAcademySteps = [
     {
       title: tx("أكمل ملف الأكاديمية", "Complete academy profile"),
@@ -313,22 +344,26 @@ function Dashboard({ data, user }) {
     },
     {
       title: tx("مسار المبيعات (CRM)", "CRM & Leads Pipeline"),
-      description: tx("تتبع استفسارات الطلاب المهتمين عبر واتساب وحولهم لطلاب مسجلين.", "Track prospective inquiries and convert leads to enrolled students."),
+      description: tx("تتبع استفسارات الطلاب المهتمين وحولهم لطلاب مسجلين.", "Track prospective inquiries and convert leads to enrolled students."),
       href: "/tenant-admin/crm",
       done: true
     }
   ];
   const prepared = activeOrganization?.settings?.onboarding || {};
-  const academySteps = soloInstructor ? [
-    { title: "الأكاديمية جاهزة", description: "تم ضبط اللغة والهوية ووضع الخصوصية.", href: "/tenant-admin/academyProfile", done: prepared.academy_ready !== false },
-    { title: "أول كورس تم إنشاؤه", description: "الكورس محفوظ كمسودة وغير ظاهر في السوق.", href: "/tenant-admin/courses", done: prepared.course_ready !== false },
-    { title: "الوحدات جاهزة", description: "عشر وحدات منظمة بانتظار محتوى الأستاذة وسام.", href: "/tenant-admin/curriculum", done: prepared.modules_ready !== false },
-    { title: "غرفة الكورس جاهزة", description: "مساحة خاصة وآمنة لملفات الطلاب.", href: "/tenant-admin/rooms", done: prepared.room_ready !== false },
-    { title: "أضيفي أول درس", description: "يمكنك كتابة شرح أو رفع فيديو أو PDF.", href: "/tenant-admin/curriculum", done: Boolean(prepared.first_lesson_added) },
-    { title: "ارفعي أول ملف", description: "يُحفظ الملف كمسودة حتى تختاري نشره.", href: "/tenant-admin/curriculum", done: Boolean(prepared.first_file_uploaded) },
-    { title: "حددي موعد الدفعة", description: "أضيفي الأيام والأوقات والسعة عندما تصبح جاهزة.", href: "/tenant-admin/batches", done: Boolean(prepared.batch_scheduled) },
-    { title: "انشري الكورس عندما يصبح جاهزاً", description: "الإرسال للمراجعة قرارك بعد اكتمال المحتوى.", href: "/tenant-admin/courses", done: Boolean(prepared.course_published) }
-  ] : standardAcademySteps;
+  const academySteps = isCompany
+    ? corporateSteps
+    : soloInstructor
+      ? [
+          { title: "الأكاديمية جاهزة", description: "تم ضبط اللغة والهوية ووضع الخصوصية.", href: "/tenant-admin/academyProfile", done: prepared.academy_ready !== false },
+          { title: "أول كورس تم إنشاؤه", description: "الكورس محفوظ كمسودة وغير ظاهر في السوق.", href: "/tenant-admin/courses", done: prepared.course_ready !== false },
+          { title: "الوحدات جاهزة", description: "عشر وحدات منظمة بانتظار محتوى الأستاذة وسام.", href: "/tenant-admin/curriculum", done: prepared.modules_ready !== false },
+          { title: "غرفة الكورس جاهزة", description: "مساحة خاصة وآمنة لملفات الطلاب.", href: "/tenant-admin/rooms", done: prepared.room_ready !== false },
+          { title: "أضيفي أول درس", description: "يمكنك كتابة شرح أو رفع فيديو أو PDF.", href: "/tenant-admin/curriculum", done: Boolean(prepared.first_lesson_added) },
+          { title: "ارفعي أول ملف", description: "يُحفظ الملف كمسودة حتى تختاري نشره.", href: "/tenant-admin/curriculum", done: Boolean(prepared.first_file_uploaded) },
+          { title: "حددي موعد الدفعة", description: "أضيفي الأيام والأوقات والسعة عندما تصبح جاهزة.", href: "/tenant-admin/batches", done: Boolean(prepared.batch_scheduled) },
+          { title: "انشري الكورس عندما يصبح جاهزاً", description: "الإرسال للمراجعة قرارك بعد اكتمال المحتوى.", href: "/tenant-admin/courses", done: Boolean(prepared.course_published) }
+        ]
+      : standardAcademySteps;
   const academyProgress = Math.round((academySteps.filter((item) => item.done).length / academySteps.length) * 100);
 
   return (
@@ -336,9 +371,19 @@ function Dashboard({ data, user }) {
       <div className="stitch-page-head">
         <div>
           <h1>{soloInstructor ? `أهلاً وسهلاً ${instructorName} 🌷` : tx(`مرحباً، ${activeOrganization?.name || ""}`, `Welcome, ${activeOrganization?.name || ""}`)}</h1>
-          <p>{soloInstructor ? "تم تجهيز أكاديميتك بالكامل. يمكنك الآن إضافة دروس النحو ورفع ملفاتك وإنشاء التدريبات والاختبارات." : tx("إليك ملخص أداء منظومتك لهذا اليوم.", "Here is your workspace performance summary for today.")}</p>
+          <p>
+            {soloInstructor
+              ? "تم تجهيز أكاديميتك بالكامل. يمكنك الآن إضافة دروس النحو ورفع ملفاتك وإنشاء التدريبات والاختبارات."
+              : isCompany
+                ? tx("ملخص الغرف والملفات المحمية ونشاط الفريق داخل مساحة عمل مؤسستك.", "Overview of your protected rooms, team members, and workspace activity.")
+                : tx("إليك ملخص أداء منظومتك لهذا اليوم.", "Here is your workspace performance summary for today.")}
+          </p>
         </div>
-        <Button onClick={() => soloInstructor ? window.location.assign("/tenant-admin/curriculum") : setInviteOpen(true)}><Plus size={18} /> {soloInstructor ? "إضافة أول درس" : tx("إجراء سريع", "Quick action")}</Button>
+        {soloInstructor ? (
+          <Button as={Link} to="/tenant-admin/curriculum"><Plus size={18} /> إضافة أول درس</Button>
+        ) : (
+          <Button onClick={() => setInviteOpen(true)}><Plus size={18} /> {tx("دعوة عضو", "Invite member")}</Button>
+        )}
       </div>
 
       {soloInstructor && (
@@ -352,7 +397,7 @@ function Dashboard({ data, user }) {
             ["إنشاء كورس", "/tenant-admin/courses", GraduationCap],
             ["إضافة طالب", "/tenant-admin/members", UserPlus]
           ].map(([label, href, Icon]) => (
-            <a href={href} key={label}><Icon size={19} /><span>{label}</span></a>
+            <Link to={href} key={label}><Icon size={19} /><span>{label}</span></Link>
           ))}
         </section>
       )}
@@ -366,10 +411,14 @@ function Dashboard({ data, user }) {
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setGuideOpen((v) => !v)}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <span><GraduationCap size={21} /></span>
+            <span>{isCompany ? <Building2 size={21} /> : <GraduationCap size={21} />}</span>
             <div>
-              <small>{tx("تشغيل الأكاديمية", "Academy launch")}</small>
-              <h2 style={{ margin: "2px 0 0" }}>{tx("دليل إطلاق الأكاديمية وخطوات التجهيز", "Academy Launch & Setup Checklist")}</h2>
+              <small>{isCompany ? tx("إعداد المؤسسة", "Workspace setup") : tx("تشغيل الأكاديمية", "Academy launch")}</small>
+              <h2 style={{ margin: "2px 0 0" }}>
+                {isCompany
+                  ? tx("دليل تجهيز مساحة عمل الشركة", "Corporate Workspace Setup Checklist")
+                  : tx("دليل إطلاق الأكاديمية وخطوات التجهيز", "Academy Launch & Setup Checklist")}
+              </h2>
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
@@ -385,10 +434,10 @@ function Dashboard({ data, user }) {
         {guideOpen && (
           <div className="academy-launch-steps">
             {academySteps.map((step, index) => (
-              <a className={step.done ? "done" : ""} href={step.href} key={step.href}>
+              <Link className={step.done ? "done" : ""} to={step.href} key={`${step.href}-${index}`}>
                 <span>{step.done ? <CheckCircle2 size={19} /> : index + 1}</span>
                 <div><strong>{step.title}</strong><small>{step.description}</small></div>
-              </a>
+              </Link>
             ))}
           </div>
         )}
@@ -402,53 +451,100 @@ function Dashboard({ data, user }) {
               <Clock3 size={20} />
             </span>
             <div>
-              <h2 style={{ fontSize: "16px", fontWeight: "750", margin: 0 }}>{tx("المطلوب اليوم والمهام العاجلة", "Today's Actions & Urgent Tasks")}</h2>
-              <small style={{ color: "#64748b" }}>{tx("الطلبات والواجبات التي تتطلب انتباهك المباشر", "Tasks and inquiries requiring immediate action")}</small>
+              <h2 style={{ fontSize: "16px", fontWeight: "750", margin: 0 }}>
+                {isCompany ? tx("عمليات اليوم والملخص التشغيلي", "Today's Workspace Operations") : tx("المطلوب اليوم والمهام العاجلة", "Today's Actions & Urgent Tasks")}
+              </h2>
+              <small style={{ color: "#64748b" }}>
+                {isCompany
+                  ? tx("نظرة سريعة على الغرف والملفات والمواعيد المجدولة للفريق", "Quick snapshot of team rooms, files, and scheduled events")
+                  : tx("الطلبات والواجبات التي تتطلب انتباهك المباشر", "Tasks and inquiries requiring immediate action")}
+              </small>
             </div>
           </div>
           <div style={{ display: "flex", gap: "8px" }}>
-            {pendingBookings > 0 && (
-              <Button as="a" href="/tenant-admin/bookingRequests" variant="primary" style={{ padding: "6px 14px", fontSize: "13px" }}>
-                {tx(`مراجعة الحجوزات (${pendingBookings})`, `Review bookings (${pendingBookings})`)}
-              </Button>
+            {isCompany ? (
+              <>
+                <Button as={Link} to="/tenant-admin/rooms" variant="primary" style={{ padding: "6px 14px", fontSize: "13px" }}>
+                  {tx("إدارة الغرف", "Manage rooms")}
+                </Button>
+                <Button as={Link} to="/tenant-admin/security" variant="ghost" style={{ padding: "6px 14px", fontSize: "13px" }}>
+                  {tx("سجل الأمان", "Security log")}
+                </Button>
+              </>
+            ) : (
+              <>
+                {pendingBookings > 0 && (
+                  <Button as={Link} to="/tenant-admin/bookingRequests" variant="primary" style={{ padding: "6px 14px", fontSize: "13px" }}>
+                    {tx(`مراجعة الحجوزات (${pendingBookings})`, `Review bookings (${pendingBookings})`)}
+                  </Button>
+                )}
+                <Button as={Link} to="/tenant-admin/attendance" variant="ghost" style={{ padding: "6px 14px", fontSize: "13px" }}>
+                  {tx("تسجيل حضور اليوم", "Take today's attendance")}
+                </Button>
+              </>
             )}
-            <Button as="a" href="/tenant-admin/attendance" variant="ghost" style={{ padding: "6px 14px", fontSize: "13px" }}>
-              {tx("تسجيل حضور اليوم", "Take today's attendance")}
-            </Button>
           </div>
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px" }}>
-          <div style={{ padding: "12px 14px", borderRadius: "10px", background: "var(--stitch-soft)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div>
-              <small style={{ color: "#64748b", display: "block" }}>{tx("حجوزات بانتظار التأكيد", "Bookings pending confirmation")}</small>
-              <strong style={{ fontSize: "18px" }}>{pendingBookings}</strong>
-            </div>
-            <AlertTriangle size={20} color={pendingBookings ? "#f59e0b" : "#10b981"} />
-          </div>
-          <div style={{ padding: "12px 14px", borderRadius: "10px", background: "var(--stitch-soft)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div>
-              <small style={{ color: "#64748b", display: "block" }}>{tx("تسليمات بانتظار الرصد", "Submissions pending review")}</small>
-              <strong style={{ fontSize: "18px" }}>{pendingSubmissions}</strong>
-            </div>
-            <FileText size={20} color="#2563eb" />
-          </div>
-          <div style={{ padding: "12px 14px", borderRadius: "10px", background: "var(--stitch-soft)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div>
-              <small style={{ color: "#64748b", display: "block" }}>{tx("حصص مجدولة هذا الأسبوع", "Classes scheduled this week")}</small>
-              <strong style={{ fontSize: "18px" }}>{events?.length || 2}</strong>
-            </div>
-            <CalendarCheck2 size={20} color="#10b981" />
-          </div>
+          {isCompany ? (
+            <>
+              <div style={{ padding: "12px 14px", borderRadius: "10px", background: "var(--stitch-soft)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div>
+                  <small style={{ color: "#64748b", display: "block" }}>{tx("غرف العمل النشطة", "Active rooms")}</small>
+                  <strong style={{ fontSize: "18px" }}>{data.rooms?.length || 0}</strong>
+                </div>
+                <Building2 size={20} color="#2563eb" />
+              </div>
+              <div style={{ padding: "12px 14px", borderRadius: "10px", background: "var(--stitch-soft)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div>
+                  <small style={{ color: "#64748b", display: "block" }}>{tx("أعضاء الفريق", "Team members")}</small>
+                  <strong style={{ fontSize: "18px" }}>{membersCount}</strong>
+                </div>
+                <Users size={20} color="#2563eb" />
+              </div>
+              <div style={{ padding: "12px 14px", borderRadius: "10px", background: "var(--stitch-soft)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div>
+                  <small style={{ color: "#64748b", display: "block" }}>{tx("مواعيد مجدولة", "Scheduled events")}</small>
+                  <strong style={{ fontSize: "18px" }}>{scheduledEventsCount}</strong>
+                </div>
+                <CalendarCheck2 size={20} color="#10b981" />
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ padding: "12px 14px", borderRadius: "10px", background: "var(--stitch-soft)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div>
+                  <small style={{ color: "#64748b", display: "block" }}>{tx("حجوزات بانتظار التأكيد", "Bookings pending confirmation")}</small>
+                  <strong style={{ fontSize: "18px" }}>{pendingBookings}</strong>
+                </div>
+                <AlertTriangle size={20} color={pendingBookings ? "#f59e0b" : "#10b981"} />
+              </div>
+              <div style={{ padding: "12px 14px", borderRadius: "10px", background: "var(--stitch-soft)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div>
+                  <small style={{ color: "#64748b", display: "block" }}>{tx("تسليمات بانتظار الرصد", "Submissions pending review")}</small>
+                  <strong style={{ fontSize: "18px" }}>{pendingSubmissions}</strong>
+                </div>
+                <FileText size={20} color="#2563eb" />
+              </div>
+              <div style={{ padding: "12px 14px", borderRadius: "10px", background: "var(--stitch-soft)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div>
+                  <small style={{ color: "#64748b", display: "block" }}>{tx("حصص مجدولة هذا الأسبوع", "Classes scheduled this week")}</small>
+                  <strong style={{ fontSize: "18px" }}>{scheduledEventsCount}</strong>
+                </div>
+                <CalendarCheck2 size={20} color="#10b981" />
+              </div>
+            </>
+          )}
         </div>
       </section>
 
       {/* 2. الحجوزات والمدفوعات المعلقة / Pending Bookings & Invoices */}
-      {pendingBookingsList.length > 0 && (
+      {!isCompany && pendingBookingsList.length > 0 && (
         <section style={{ background: "var(--stitch-card)", border: "1px solid var(--stitch-border)", borderRadius: "14px", padding: "18px 22px", marginBottom: "20px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
             <h2 style={{ fontSize: "16px", fontWeight: "750", margin: 0 }}>{tx("الحجوزات والمدفوعات المعلقة", "Pending Bookings & Invoices")}</h2>
-            <Button as="a" href="/tenant-admin/bookingRequests" variant="ghost" style={{ fontSize: "12px", padding: "4px 10px" }}>{tx("عرض كل الحجوزات", "View all bookings")}</Button>
+            <Button as={Link} to="/tenant-admin/bookingRequests" variant="ghost" style={{ fontSize: "12px", padding: "4px 10px" }}>{tx("عرض كل الحجوزات", "View all bookings")}</Button>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             {pendingBookingsList.slice(0, 3).map((item) => (
@@ -461,7 +557,7 @@ function Dashboard({ data, user }) {
                   <Badge tone={item.paymentStatus === "paid" ? "success" : "warning"}>
                     {item.paymentStatus === "paid" ? tx("تم الدفع", "Paid") : `${item.amount || 0} ج.م - ${tx("غير مدفوع", "Unpaid")}`}
                   </Badge>
-                  <Button as="a" href="/tenant-admin/bookingRequests" variant="secondary" style={{ padding: "4px 10px", fontSize: "12px" }}>{tx("إدارة الطلب", "Manage")}</Button>
+                  <Button as={Link} to="/tenant-admin/bookingRequests" variant="secondary" style={{ padding: "4px 10px", fontSize: "12px" }}>{tx("إدارة الطلب", "Manage")}</Button>
                 </div>
               </div>
             ))}
@@ -474,7 +570,7 @@ function Dashboard({ data, user }) {
         <div className="stitch-performance-card" style={{ margin: 0 }}>
           <div className="stitch-card-head">
             <h2>{tx("الغرف النشطة ومساحات العمل", "Active rooms & workspaces")}</h2>
-            <a href="/tenant-admin/rooms">{tx("عرض الكل", "View all")}</a>
+            <Link to="/tenant-admin/rooms">{tx("عرض الكل", "View all")}</Link>
           </div>
           {data.rooms?.length ? data.rooms.slice(0, 3).map((room) => (
             <RoomMini
@@ -488,8 +584,10 @@ function Dashboard({ data, user }) {
 
         <div style={{ background: "var(--stitch-card)", border: "1px solid var(--stitch-border)", borderRadius: "14px", padding: "18px 20px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "14px" }}>
-            <h2 style={{ fontSize: "16px", fontWeight: "750", margin: 0 }}>{tx("الحصص والمواعيد القادمة", "Upcoming Sessions & Schedule")}</h2>
-            <a href="/tenant-admin/calendar" style={{ fontSize: "13px", color: "var(--primary)", fontWeight: "600" }}>{tx("التقويم", "Calendar")}</a>
+            <h2 style={{ fontSize: "16px", fontWeight: "750", margin: 0 }}>
+              {isCompany ? tx("الاجتماعات والمواعيد القادمة", "Upcoming Meetings & Events") : tx("الحصص والمواعيد القادمة", "Upcoming Sessions & Schedule")}
+            </h2>
+            <Link to="/tenant-admin/calendar" style={{ fontSize: "13px", color: "var(--primary)", fontWeight: "600" }}>{tx("التقويم", "Calendar")}</Link>
           </div>
           {events?.length ? events.slice(0, 3).map((ev) => (
             <div key={ev.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid var(--stitch-border)" }}>
@@ -504,14 +602,24 @@ function Dashboard({ data, user }) {
       </section>
 
       {/* 4. مؤشرات الأداء / Key Performance Indicators & Stat Grid */}
-      <section className="stitch-stat-grid five">
+      <section className={isCompany ? "stitch-stat-grid four" : "stitch-stat-grid five"}>
         <StatCard title={tx("الغرف النشطة", "Active rooms")} value={String(data.rooms?.length || 0)} hint={tx("مساحات العمل", "Workspaces")} icon={<Building2 />} tone="primary" />
-        <StatCard title={tx("الكورسات المنشورة", "Published courses")} value={String(publishedCourses)} hint={`${activeBatches} ${tx("دفعات نشطة", "active batches")}`} icon={<BookOpen />} tone="success" />
-        <StatCard title={tx("الحجوزات المعلقة", "Pending bookings")} value={String(pendingBookings)} hint={tx("تحتاج إجراء", "Need action")} icon={<AlertTriangle />} tone="warning" />
-        <StatCard title={tx("الطلاب النشطون", "Active students")} value={String(activeEnrollments)} hint={tx("وصول مؤكد", "Confirmed access")} icon={<Users />} tone="primary" />
-        <StatCard title={tx("الواجبات والتسليمات", "Assignments")} value={String(assignments?.length || 0)} hint={`${pendingSubmissions} ${tx("بانتظار الرصد", "pending review")}`} icon={<FileText />} tone="primary" />
-        <StatCard title={tx("الاختبارات التفاعلية", "Quizzes")} value={String(quizzes?.length || 0)} hint={tx("تقييم آلي فوري", "Instant auto-grading")} icon={<CheckCircle2 />} tone="success" />
-        <StatCard title={tx("الملفات المحمية", "Protected files")} value={String(data.files?.length || 0)} hint={tx("محتوى مؤمّن", "Secured content")} icon={<Shield />} tone="success" />
+        {isCompany ? (
+          <>
+            <StatCard title={tx("أعضاء الفريق", "Team members")} value={String(membersCount)} hint={tx("إجمالي الأعضاء", "Total members")} icon={<Users />} tone="primary" />
+            <StatCard title={tx("الملفات المحمية", "Protected files")} value={String(protectedFilesCount)} hint={`${data.files?.length || 0} ${tx("إجمالي الملفات", "total files")}`} icon={<Shield />} tone="success" />
+            <StatCard title={tx("المواعيد المجدولة", "Scheduled events")} value={String(scheduledEventsCount)} hint={tx("على التقويم", "On calendar")} icon={<CalendarCheck2 />} tone="success" />
+          </>
+        ) : (
+          <>
+            <StatCard title={tx("الكورسات المنشورة", "Published courses")} value={String(publishedCourses)} hint={`${activeBatches} ${tx("دفعات نشطة", "active batches")}`} icon={<BookOpen />} tone="success" />
+            <StatCard title={tx("الحجوزات المعلقة", "Pending bookings")} value={String(pendingBookings)} hint={tx("تحتاج إجراء", "Need action")} icon={<AlertTriangle />} tone="warning" />
+            <StatCard title={tx("الطلاب النشطون", "Active students")} value={String(activeEnrollments)} hint={tx("وصول مؤكد", "Confirmed access")} icon={<Users />} tone="primary" />
+            <StatCard title={tx("الواجبات والتسليمات", "Assignments")} value={String(assignments?.length || 0)} hint={`${pendingSubmissions} ${tx("بانتظار الرصد", "pending review")}`} icon={<FileText />} tone="primary" />
+            <StatCard title={tx("الاختبارات التفاعلية", "Quizzes")} value={String(quizzes?.length || 0)} hint={tx("تقييم آلي فوري", "Instant auto-grading")} icon={<CheckCircle2 />} tone="success" />
+            <StatCard title={tx("الملفات المحمية", "Protected files")} value={String(protectedFilesCount)} hint={tx("محتوى مؤمّن", "Secured content")} icon={<Shield />} tone="success" />
+          </>
+        )}
       </section>
 
       <section className="stitch-dashboard-grid">
@@ -532,16 +640,16 @@ function Dashboard({ data, user }) {
 
         <div className="stitch-quick-card">
           <h2>{tx("إجراءات سريعة", "Quick actions")}</h2>
-          <a href="/tenant-admin/rooms"><Plus size={20} /> {tx("إنشاء غرفة جديدة", "Create a room")}</a>
-          <a href="/tenant-admin/files"><CloudUpload size={20} /> {tx("رفع محتوى جديد", "Upload content")}</a>
+          <Link to="/tenant-admin/rooms"><Plus size={20} /> {tx("إنشاء غرفة جديدة", "Create a room")}</Link>
+          <Link to="/tenant-admin/files"><CloudUpload size={20} /> {tx("رفع محتوى جديد", "Upload content")}</Link>
           <button onClick={() => setInviteOpen(true)} type="button"><UserPlus size={20} /> {tx("دعوة عضو", "Invite member")}</button>
         </div>
 
         <div className="stitch-subscription-card">
           <h2>{tx("حالة الاشتراك", "Subscription status")}</h2>
           <Badge tone={activeOrganization?.subscriptionStatus === "active" ? "success" : "warning"}>{planName}</Badge>
-          <p>{subscriptionDays === null ? tx("لا يوجد اشتراك نشط.", "No active subscription.") : tx(`ينتهي الاشتراك خلال ${subscriptionDays} يومًا`, `Subscription expires in ${subscriptionDays} days`)}</p>
-          <Button as="a" href="/tenant-admin/subscription">{tx("تجديد الاشتراك", "Renew subscription")}</Button>
+          <p>{subscriptionDays === null ? tx("راجع تفاصيل خطتك الحالية من صفحة الاشتراك.", "Review your plan details on the subscription page.") : tx(`ينتهي الاشتراك خلال ${subscriptionDays} يومًا`, `Subscription expires in ${subscriptionDays} days`)}</p>
+          <Button as={Link} to="/tenant-admin/subscription">{tx("إدارة الاشتراك", "Manage subscription")}</Button>
         </div>
       </section>
 
@@ -598,11 +706,9 @@ function RoomsPage({ rooms }) {
               <span>{room.files} {tx("ملف", "files")}</span>
             </div>
             <div className="stitch-room-footer">
-              <span>{tx("آخر نشاط", "Last activity")}<br /><strong>{index === 0 ? tx("منذ دقيقتين", "2 minutes ago") : tx("أمس، 11:45 م", "Yesterday, 11:45 PM")}</strong></span>
+              <span>{tx("حالة الغرفة", "Room status")}<br /><strong>{room.lastActivity || room.updatedAt || (room.status === "Private" ? tx("خاصة", "Private") : tx("نشطة", "Active"))}</strong></span>
               <div>
-                <button type="button" title={tx("حماية الغرفة", "Room security")}><Lock size={20} /></button>
                 <button type="button" onClick={() => setSelectedRoom(room)} title={tx("فتح الغرفة", "Open room")}>{tx("فتح", "Open")}</button>
-                <button type="button">↪</button>
               </div>
             </div>
           </article>
@@ -760,6 +866,10 @@ function MembersPage({ members }) {
     { value: "Review", label: tx("يحتاج مراجعة", "Needs review") }
   ];
   const visibleMembers = useMemo(() => members.filter((member) => activeFilter === "all" || member.status === activeFilter), [activeFilter, members]);
+  const totalMembersCount = members.length;
+  const activeMembersCount = members.filter((member) => (member.status || "Active") === "Active").length;
+  const pendingMembersCount = members.filter((member) => member.status === "Pending").length;
+  const reviewMembersCount = members.filter((member) => member.status === "Review").length;
 
   return (
     <>
@@ -771,17 +881,17 @@ function MembersPage({ members }) {
         <Button onClick={() => setOpen(true)}><UserPlus size={18} /> {tx("دعوة عضو", "Invite member")}</Button>
       </div>
       <section className="stitch-stat-grid four">
-        <StatCard title={tx("إجمالي الأعضاء", "Total members")} value="1,284" hint={tx("+12% عن الشهر الماضي", "+12% from last month")} icon={<Users />} tone="primary" />
-        <StatCard title={tx("نشط الآن", "Active now")} value="342" hint={tx("جلسات نشطة حالياً", "Current active sessions")} icon={<span />} tone="success" />
-        <StatCard title={tx("طلبات معلقة", "Pending requests")} value="18" hint={tx("في انتظار الموافقة", "Waiting for approval")} icon={<UserPlus />} tone="warning" />
-        <StatCard title={tx("المساحة المستخدمة", "Storage used")} value="84%" icon={<Cloud />} progress={84} />
+        <StatCard title={tx("إجمالي الأعضاء", "Total members")} value={String(totalMembersCount)} hint={tx("مسجلون في المؤسسة", "Registered in organization")} icon={<Users />} tone="primary" />
+        <StatCard title={tx("أعضاء نشطون", "Active members")} value={String(activeMembersCount)} hint={tx("وصول مفعل حالياً", "Active workspace access")} icon={<CheckCircle2 />} tone="success" />
+        <StatCard title={tx("دعوات معلقة", "Pending invites")} value={String(pendingMembersCount)} hint={tx("في انتظار القبول", "Awaiting acceptance")} icon={<UserPlus />} tone="warning" />
+        <StatCard title={tx("تحتاج مراجعة", "Needs review")} value={String(reviewMembersCount)} hint={tx("حالة الأجهزة والصلاحيات", "Device & access review")} icon={<Shield />} tone={reviewMembersCount > 0 ? "danger" : "success"} />
       </section>
       <SavedViewToolbar storageId="member-management" filters={filters} activeFilter={activeFilter} onFilterChange={setActiveFilter} />
       <div className="stitch-table-card">
         <table>
           <thead>
             <tr>
-              <th><input type="checkbox" /></th>
+              <th><input type="checkbox" aria-label={tx("تحديد الكل", "Select all")} /></th>
               <th>{tx("الاسم", "Name")}</th>
               <th>{tx("الدور", "Role")}</th>
               <th>{tx("الغرف المعينة", "Assigned rooms")}</th>
@@ -792,22 +902,24 @@ function MembersPage({ members }) {
             </tr>
           </thead>
           <tbody>
-            {visibleMembers.map((member, index) => {
+            {visibleMembers.map((member) => {
               const memberName = member.name || member.email || tx("عضو", "Member");
               const roomName = member.room || member.roomName || tx("غير معين", "Unassigned");
               const memberInitials = memberName.split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
               const roomInitials = roomName.split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
               const status = member.status || "Active";
               const device = member.device || tx("غير مربوط", "Not linked");
+              const lastSeenLabel = member.lastSeen || member.lastSeenAt
+                || (status === "Pending" ? tx("لم يسجل الدخول", "Never signed in") : tx("غير متوفر", "Not recorded"));
 
               return (
                 <tr key={member.id}>
-                  <td><input defaultChecked={index === 1} type="checkbox" /></td>
+                  <td><input type="checkbox" aria-label={memberName} /></td>
                   <td><AvatarName initials={memberInitials} name={memberName} sub={member.email || "—"} /></td>
                   <td>{member.role || tx("عضو", "Member")}</td>
                   <td><div className="stitch-room-bubbles"><span title={roomName}>{roomInitials || "—"}</span></div></td>
                   <td><Badge tone={device === "Different device" ? "danger" : device === "Pending invite" ? "warning" : "success"}>{device}</Badge></td>
-                  <td>{status === "Pending" ? tx("لم يسجل الدخول", "Never signed in") : status === "Review" ? tx("منذ أسبوع", "1 week ago") : tx("منذ ساعتين", "2 hours ago")}</td>
+                  <td>{lastSeenLabel}</td>
                   <td><Badge tone={status === "Review" ? "danger" : status === "Pending" ? "warning" : "success"}>{status}</Badge></td>
                   <td><MoreVertical size={20} /></td>
                 </tr>

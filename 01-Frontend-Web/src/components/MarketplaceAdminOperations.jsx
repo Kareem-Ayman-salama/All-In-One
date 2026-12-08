@@ -93,8 +93,9 @@ export function AcademyProfileSettingsPage() {
             <Button
               variant="outline"
               as="a"
-              href={`/marketplace?academy=${academy.slug}`}
+              href={`/academies/${academy.slug}`}
               target="_blank"
+              rel="noopener noreferrer"
             >
               {isArabic ? "معاينة الصفحة العامة" : "Preview Public Page"}
             </Button>
@@ -108,9 +109,9 @@ export function AcademyProfileSettingsPage() {
             <Image style={{ width: 28, height: 28, color: "var(--primary)" }} />
             <div>
               <strong>{isArabic ? "غلاف وشعار الأكاديمية" : "Academy Logo & Cover"}</strong>
-              <span>{isArabic ? "يمكنك ربط الشعار والغلاف الرسمي لزيادة ثقة الطلاب في صفحة الشراء." : "Link your official branding and cover banner to build student trust."}</span>
+              <span>{isArabic ? "يُعرض الشعار المختصر والألوان الرسمية للأكاديمية تلقائياً في الصفحة العامة؛ وسيتم تفعيل رفع صور الغلاف في التحديث القادم." : "Your academy initials and brand colors display automatically on the storefront; custom banner uploads will be enabled in the next release."}</span>
             </div>
-            <Button variant="ghost" type="button">{isArabic ? "اختيار صورة" : "Choose Image"}</Button>
+            <Badge tone="neutral">{isArabic ? "قريباً" : "Coming soon"}</Badge>
           </div>
           <div className="learning-form-grid">
             <FormField label={isArabic ? "اسم الأكاديمية بالعربية" : "Academy Name (Arabic)"}>
@@ -157,7 +158,7 @@ export function AcademyProfileSettingsPage() {
               <input name="email" type="email" defaultValue={academy?.email || activeOrganization?.email || ""} required dir="ltr" />
             </FormField>
             <FormField label={isArabic ? "الموقع الإلكتروني الرسمي" : "Official Website"}>
-              <input name="website" defaultValue={academy?.website || "https://ain-learning.com"} dir="ltr" />
+              <input name="website" type="url" defaultValue={academy?.website || ""} placeholder="https://your-academy.com" dir="ltr" />
             </FormField>
           </div>
           <label className="learning-check" style={{ marginTop: "12px", display: "flex", alignItems: "center", gap: "10px", cursor: "pointer" }}>

@@ -82,10 +82,12 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('throttle:support');
 
     Route::get('/payments/reconciliation', [PaymentController::class, 'reconciliation'])
-        ->middleware(['auth:sanctum', 'throttle:30,1']);
+        ->middleware(['auth:sanctum', 'account.active', 'throttle:30,1']);
+    Route::post('/payments/reconciliation/fix', [PaymentController::class, 'reconcileFix'])
+        ->middleware(['auth:sanctum', 'account.active', 'throttle:15,1']);
     Route::get('/payments/{id}/status', [PaymentController::class, 'status']);
     Route::post('/payments/{id}/refund', [PaymentController::class, 'refund'])
-        ->middleware(['auth:sanctum', 'throttle:30,1']);
+        ->middleware(['auth:sanctum', 'account.active', 'throttle:30,1']);
     if (! app()->isProduction() && (config('services.paymob.allow_simulation', false) || app()->environment('local', 'testing'))) {
         Route::post('/payments/simulate-success', [PaymentController::class, 'simulateSuccess'])
             ->middleware(['auth:sanctum', 'throttle:30,1']);
@@ -255,9 +257,9 @@ Route::prefix('v1')->group(function (): void {
                 Route::post('/announcements', [AnnouncementController::class, 'store'])
                     ->middleware(['module:announcements', 'permission:announcements.create']);
                 Route::patch('/announcements/{announcement}', [AnnouncementController::class, 'update'])
-                    ->middleware(['module:announcements', 'permission:announcements.create']);
+                    ->middleware(['module:announcements', 'permission:announcements.update']);
                 Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy'])
-                    ->middleware(['module:announcements', 'permission:announcements.create']);
+                    ->middleware(['module:announcements', 'permission:announcements.delete']);
 
                 Route::get('/events', [EventController::class, 'index'])
                     ->middleware(['module:calendar', 'permission:events.view']);

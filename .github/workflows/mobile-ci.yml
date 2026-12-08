@@ -1,14 +1,23 @@
 name: AIN Mobile CI
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "03-Mobile-App/**"
+      - "02-Backend-API/routes/api.php"
+      - "02-Backend-API/app/Http/Controllers/Api/**"
+      - "02-Backend-API/app/Http/Resources/**"
+      - "01-Frontend-Web/docs/mobile-openapi.json"
       - ".github/workflows/mobile-ci.yml"
   push:
     branches: [main]
     paths:
       - "03-Mobile-App/**"
+      - "02-Backend-API/routes/api.php"
+      - "02-Backend-API/app/Http/Controllers/Api/**"
+      - "02-Backend-API/app/Http/Resources/**"
+      - "01-Frontend-Web/docs/mobile-openapi.json"
       - ".github/workflows/mobile-ci.yml"
 
 permissions:
