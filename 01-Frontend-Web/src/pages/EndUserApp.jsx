@@ -28,6 +28,7 @@ import { SecureContentProtectionWrapper } from "../components/SecureContentProte
 import { SmartVideoProgressTracker } from "../components/SmartVideoProgressTracker";
 import { api } from "../services/api";
 import { CONTENT_VIEWER_EVENTS, viewerAuditPayload } from "../services/contentViewerAudit";
+import { safeCount } from "../utils/phase1Helpers";
 
 const nav = [
   { id: "home", label: "Dashboard", icon: "dashboard", path: "/end-user/home", primary: true },
@@ -121,17 +122,17 @@ export function StudentRoomsWorkspaceTab({ rooms = [] }) {
         <div style={{
           textAlign: "center",
           padding: "4rem 1.5rem",
-          background: "#ffffff",
+          background: "var(--stitch-surface)",
           borderRadius: "16px",
-          border: "1px solid #e2e8f0",
+          border: "1px solid var(--stitch-border)",
           boxShadow: "0 1px 3px rgba(0,0,0,0.05)"
         }}>
           <div style={{
             width: "64px",
             height: "64px",
             borderRadius: "50%",
-            background: "#eff6ff",
-            color: "#2563eb",
+            background: "var(--stitch-soft)",
+            color: "var(--brand, #16458F)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -139,10 +140,10 @@ export function StudentRoomsWorkspaceTab({ rooms = [] }) {
           }}>
             <BookOpen size={32} />
           </div>
-          <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", marginBottom: "8px" }}>
+          <h3 style={{ fontSize: "18px", fontWeight: 800, color: "var(--stitch-ink)", marginBottom: "8px" }}>
             {tx("لم تنضم إلى غرف تعليمية بعد", "No Enrolled Classrooms Yet")}
           </h3>
-          <p style={{ fontSize: "14px", color: "#64748b", maxWidth: "460px", margin: "0 auto 24px", lineHeight: 1.6 }}>
+          <p style={{ fontSize: "14px", color: "var(--stitch-muted)", maxWidth: "460px", margin: "0 auto 24px", lineHeight: 1.6 }}>
             {tx("عند حجزك لأي كورس أو تفعيل اشتراكك في مجموعة دراسية، ستظهر الغرفة هنا فوراً لمتابعة المحاضرات والمذكرات.", "When you enroll in a course or join an academic cohort, your dedicated classroom will appear here.")}
           </p>
           <Link to="/end-user/courses" style={{ textDecoration: "none" }}>
@@ -162,8 +163,8 @@ export function StudentRoomsWorkspaceTab({ rooms = [] }) {
             <article
               key={room.id || idx}
               style={{
-                background: "#ffffff",
-                border: "1px solid #e2e8f0",
+                background: "var(--stitch-surface)",
+                border: "1px solid var(--stitch-border)",
                 borderRadius: "16px",
                 padding: "20px",
                 display: "flex",
@@ -183,20 +184,20 @@ export function StudentRoomsWorkspaceTab({ rooms = [] }) {
                     fontWeight: 700,
                     padding: "3px 10px",
                     borderRadius: "999px",
-                    background: "#ecfdf5",
-                    color: "#059669"
+                    background: "rgba(16, 185, 129, 0.14)",
+                    color: "#10b981"
                   }}>
                     <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#10b981" }}></span>
                     {tx("غرفة دراسية نشطة", "Active Classroom")}
                   </span>
-                  <span style={{ fontSize: "12px", color: "#94a3b8" }}>
+                  <span style={{ fontSize: "12px", color: "var(--stitch-muted)" }}>
                     {room.type || tx("دفعة دراسية", "Study Cohort")}
                   </span>
                 </div>
-                <h3 style={{ fontSize: "17px", fontWeight: 800, color: "#0f172a", marginBottom: "6px" }}>
+                <h3 style={{ fontSize: "17px", fontWeight: 800, color: "var(--stitch-ink)", marginBottom: "6px" }}>
                   {room.name}
                 </h3>
-                <p style={{ fontSize: "13px", color: "#64748b", lineHeight: 1.5, marginBottom: "16px" }}>
+                <p style={{ fontSize: "13px", color: "var(--stitch-muted)", lineHeight: 1.5, marginBottom: "16px" }}>
                   {room.description || tx("مساحة مخصصة للدروس والمذكرات التفاعلية والتواصل مع المحاضر.", "Dedicated space for lectures, interactive notes, and teacher updates.")}
                 </p>
                 <div style={{
@@ -204,19 +205,19 @@ export function StudentRoomsWorkspaceTab({ rooms = [] }) {
                   alignItems: "center",
                   gap: "16px",
                   fontSize: "12px",
-                  color: "#64748b",
+                  color: "var(--stitch-muted)",
                   padding: "10px 12px",
-                  background: "#f8fafc",
+                  background: "var(--stitch-soft)",
                   borderRadius: "10px",
                   marginBottom: "16px"
                 }}>
                   <span style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                     <Users size={14} />
-                    <strong>{room.members || 24}</strong> {tx("طالباً", "students")}
+                    <strong>{safeCount(room.membersCount ?? room.members)}</strong> {tx("طالباً", "students")}
                   </span>
                   <span style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                     <FileText size={14} />
-                    <strong>{room.files || 8}</strong> {tx("ملفات ومذكرات", "files")}
+                    <strong>{safeCount(room.filesCount ?? room.files)}</strong> {tx("ملفات ومذكرات", "files")}
                   </span>
                 </div>
               </div>

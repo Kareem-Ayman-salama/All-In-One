@@ -304,13 +304,31 @@ export const api = {
     `${organizationPath(organizationId, "courses")}/${courseId}/lessons/${lessonId}`,
     { method: "PATCH", body: JSON.stringify(payload) }
   ).then(camelize),
-  getContentViewSession: (organizationId, contentId) => httpClient(
-    `${organizationPath(organizationId, "content")}/${contentId}/view-session`
-  ).then(camelize),
-  recordContentViewerAudit: (organizationId, contentId, payload) => httpClient(
-    `${organizationPath(organizationId, "content")}/${contentId}/viewer-audit`,
-    { method: "POST", body: JSON.stringify(payload) }
-  ).then(camelize),
+  getContentViewSession: (organizationId, contentId) => shouldUseMockApi()
+    ? delay({
+      viewerSessionId: `demo-viewer-${organizationId || "org"}-${contentId}`,
+      contentId,
+      organizationId,
+      watermark: {
+        text: "Demo Preview · Protected Content · AIN Platform",
+        moving: true
+      },
+      policy: {
+        allowDownload: false,
+        allowPrint: false,
+        watermarkRequired: true
+      },
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString()
+    })
+    : httpClient(
+      `${organizationPath(organizationId, "content")}/${contentId}/view-session`
+    ).then(camelize),
+  recordContentViewerAudit: (organizationId, contentId, payload) => shouldUseMockApi()
+    ? delay({ recorded: true, organizationId, contentId, event: payload?.event || "opened" })
+    : httpClient(
+      `${organizationPath(organizationId, "content")}/${contentId}/viewer-audit`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ).then(camelize),
   getContentAccessLogs: (organizationId, filters = {}) => {
     const query = new URLSearchParams();
     Object.entries(filters).forEach(([key, value]) => {

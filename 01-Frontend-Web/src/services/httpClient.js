@@ -46,26 +46,39 @@ async function request(path, options, retried) {
   return payload?.data ?? payload;
 }
 
+const DEFAULT_TIMEOUT_MS = 30000;
+let inFlightRefreshPromise = null;
+
 async function refreshAccessToken() {
-  try {
-    const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
-      method: "POST",
-      credentials: "include",
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: "{}"
-    });
-    const payload = await parseResponse(response);
-    if (!response.ok || !payload?.data?.accessToken) {
+  if (inFlightRefreshPromise) {
+    return inFlightRefreshPromise;
+  }
+
+  inFlightRefreshPromise = (async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: "{}"
+      });
+      const payload = await parseResponse(response);
+      if (!response.ok || !payload?.data?.accessToken) {
+        announceSessionExpired();
+        return false;
+      }
+      replaceToken(payload.data.accessToken);
+      if (payload.data.user) replaceUser(payload.data.user);
+      return true;
+    } catch {
       announceSessionExpired();
       return false;
+    } finally {
+      inFlightRefreshPromise = null;
     }
-    replaceToken(payload.data.accessToken);
-    if (payload.data.user) replaceUser(payload.data.user);
-    return true;
-  } catch {
-    announceSessionExpired();
-    return false;
-  }
+  })();
+
+  return inFlightRefreshPromise;
 }
 
 async function requestDownload(path, fallbackName, retried) {
@@ -103,14 +116,46 @@ async function requestDownload(path, fallbackName, retried) {
 }
 
 async function fetchApi(path, options) {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, signal: externalSignal, ...fetchOptions } = options || {};
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  let timedOut = false;
+  let timerId = null;
+
+  const onExternalAbort = () => controller?.abort();
+  if (controller && externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+  if (controller && timeoutMs > 0) {
+    timerId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  }
+
   try {
-    return await fetch(`${API_BASE_URL}${path}`, options);
+    return await fetch(`${API_BASE_URL}${path}`, {
+      ...fetchOptions,
+      ...(controller ? { signal: controller.signal } : {})
+    });
   } catch (cause) {
+    if (timedOut) {
+      const error = new Error("The request timed out. Please try again.", { cause });
+      error.code = "TIMEOUT";
+      error.details = { retryable: true };
+      throw error;
+    }
     const offline = typeof navigator !== "undefined" && navigator.onLine === false;
     const error = new Error(offline ? "The device is offline." : "The service could not be reached.", { cause });
     error.code = offline ? "OFFLINE" : "NETWORK_ERROR";
     error.details = { retryable: true };
     throw error;
+  } finally {
+    if (timerId !== null) clearTimeout(timerId);
+    if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
   }
 }
 

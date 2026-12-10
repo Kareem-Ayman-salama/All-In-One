@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
-import { isCorporateOrganization } from "../utils/phase1Helpers";
+import { isCorporateOrganization, isTenantNavItemVisible } from "../utils/phase1Helpers";
 import { AccountSettings } from "../components/AccountSettings";
 import {
   AttendanceManagementPage,
@@ -174,9 +174,11 @@ export function TenantAdminApp({ data, user }) {
   const appUser = { ...user, roleLabel: tx(roleLabel[0], roleLabel[1]) };
   const workspace = useWorkspace();
   const appData = { ...data, rooms: workspace.rooms, files: workspace.files, members: workspace.members, notifications: workspace.notifications };
-  const soloInstructor = activeOrganization?.settings?.workspace_mode === "solo_instructor";
-  const soloNavigation = new Set(["dashboard", "courses", "curriculum", "files", "members", "assignments", "quizzes", "attendance", "announcements", "certificates", "rooms", "batches", "calendar", "messages", "academyProfile", "analytics", "settings"]);
-  const visibleNav = nav.filter((item) => (!soloInstructor || soloNavigation.has(item.id)) && (!pagePermissions[item.id] || can(pagePermissions[item.id])));
+  const isCompany = isCorporateOrganization(activeOrganization);
+  const soloInstructor = !isCompany && activeOrganization?.settings?.workspace_mode === "solo_instructor";
+  const visibleNav = nav
+    .filter((item) => isTenantNavItemVisible(item.id, { isCompany, soloInstructor }) && (!pagePermissions[item.id] || can(pagePermissions[item.id])))
+    .map((item) => (isCompany && item.id === "files" ? { ...item, group: "operations" } : item));
   const currentItem = visibleNav.find((item) => item.id === page);
   const moduleLocked = currentItem?.module && !isModuleEnabled(currentItem.module);
 

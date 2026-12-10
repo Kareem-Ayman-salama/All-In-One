@@ -1,0 +1,22 @@
+# Phase 1.2 — Bug Register
+
+All bugs logged below were independently confirmed by direct source audit and/or Playwright Chromium verification during Phase 1.2.
+
+| Bug ID | Severity | Component / File | Defect Summary | Status |
+|---|---|---|---|---|
+| **BUG-1201** | **P1 (High)** | `01-Frontend-Web/src/services/httpClient.js` | Parallel `401` responses from `DataGate` (`Promise.all`) triggered concurrent `POST /auth/refresh` requests, causing token-rotation race logouts. | **FIXED & VERIFIED** |
+| **BUG-1202** | **P2 (Medium)** | `01-Frontend-Web/src/services/httpClient.js`, `apiErrors.js` | `fetchApi()` had no timeout, causing endless loading spinners on hung mobile connections; `API_ERROR_CATALOG` lacked a bilingual `TIMEOUT` entry. | **FIXED & VERIFIED** |
+| **BUG-1203** | **P1 (High)** | `01-Frontend-Web/src/components/ErrorBoundary.jsx` | Exposed raw exception `<pre>` in production and called `window.localStorage.clear()`, wiping `ain-language`, `ain-theme`, and installation metadata. | **FIXED & VERIFIED** |
+| **BUG-1204** | **P2 (Medium)** | `01-Frontend-Web/src/styles.css` | `.stitch-help-link` lacked `background: transparent`, rendering `#D4D4D8` text on browser default `#EFEFEF` (**1.3:1** WCAG 2.2 AA failure in Dark Mode). | **FIXED & VERIFIED (Chromium)** |
+| **BUG-1205** | **P2 (Medium)** | `01-Frontend-Web/src/components/Modal.jsx` | Dialog lacked `Escape` key closing, `aria-labelledby`, and `type="button"` on close button. | **FIXED & VERIFIED (Chromium)** |
+| **BUG-1206** | **P2 (Medium)** | `01-Frontend-Web/src/layouts/AppLayout.jsx` | Upgrade/Settings links fell back to `#`; footer used full-reload `<a href>`; theme toggle always rendered `<Moon>` without `aria-pressed`. | **FIXED & VERIFIED (Chromium)** |
+| **BUG-1207** | **P2 (Medium)** | `01-Frontend-Web/src/App.jsx` | `DataGate` displayed raw `loadError.message` instead of localized `getApiErrorMessage()` and forced full `window.location.reload()` instead of SPA retry. | **FIXED & VERIFIED** |
+| **BUG-1208** | **P2 (Medium)** | `01-Frontend-Web/src/pages/EndUserApp.jsx` | `StudentRoomsWorkspaceTab` hardcoded `#ffffff`/`#f8fafc`/`#0f172a` inline styles, rendering blinding white cards in Dark Mode. | **FIXED & VERIFIED (Chromium)** |
+| **BUG-1209** | **P2 (Medium)** | `01-Frontend-Web/src/pages/TenantAdminApp.jsx`, `phase1Helpers.js` | Corporate tenants (`type: "company"`) displayed 11 irrelevant academic sidebar items (`Academy Profile`, `Guardians`, `Courses`, etc.) and an `EDUCATION` header. | **FIXED & VERIFIED (Chromium + Unit)** |
+| **BUG-1210** | **P2 (Medium)** | `01-Frontend-Web/src/pages/EndUserApp.jsx` | `StudentRoomsWorkspaceTab` fabricated `24` students and `8` files via `|| 24` / `|| 8` whenever counts were `0` or omitted. | **FIXED & VERIFIED (Unit)** |
+| **BUG-1211** | **P1 (High)** | `01-Frontend-Web/src/contexts/OrganizationContext.jsx` | `listMemberships(user)` had no `.catch(...)` handler (infinite loading spinner on network/500 failure) and unguarded `.permissions.includes`/`.modules.includes`. | **FIXED & VERIFIED** |
+| **BUG-1212** | **P2 (Medium)** | `01-Frontend-Web/src/components/AssignmentsQuizzesOperations.jsx` | Student Assignments & Quizzes cards, timer bar, and MCQ inputs hardcoded `#ffffff`/`#f8fafc`/`#f1f5f9`, breaking Dark Mode readability. | **FIXED & VERIFIED (Chromium)** |
+| **BUG-1213** | **P2 (Medium)** | `01-Frontend-Web/src/services/api.js` | `getContentViewSession` and `recordContentViewerAudit` ignored `shouldUseMockApi()`, throwing CORS/`net::ERR_FAILED` console errors on `/end-user/files` in preview mode. | **FIXED & VERIFIED (Chromium)** |
+| **CI-1201** | **P0 (Blocker)** | `02-Backend-API/composer.lock` (External GitHub repo) | GitHub Actions Composer Security Audit reports **31 advisories across 6 packages**. `composer.lock` & PHP/Composer absent in container. | **OPEN (External CI Required)** |
+| **CI-1202** | **P0 (Blocker)** | `01-Frontend-Web/pnpm-lock.yaml` (External GitHub repo) | GitHub Actions `pnpm install --frozen-lockfile` fails with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` under `pnpm@11.19.0`. Lockfile absent in container. | **OPEN (External CI Required)** |
+| **CI-1203** | **P1 (High)** | `02-Backend-API` PHPUnit Suite (External GitHub repo) | GitHub Actions reports **181 warnings** (full suite) / **178 warnings** (Feature suite) — exact 1-to-1 match with `181` Laravel-booting tests (`178` Feature + `3` Laravel Unit). | **OPEN (Root Cause Narrowed; Needs PHP 8.3 Run)** |

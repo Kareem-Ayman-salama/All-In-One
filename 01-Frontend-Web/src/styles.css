@@ -7939,8 +7939,15 @@ tr:last-child td { border-bottom: 0; }
 .stitch-help-link {
   width: 100%;
   border: 0;
+  background: transparent;
+  color: var(--stitch-muted);
   text-align: inherit;
   cursor: pointer;
+}
+.stitch-help-link:hover,
+.stitch-help-link:focus-visible {
+  background: var(--stitch-soft);
+  color: var(--stitch-ink);
 }
 
 .stitch-nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; }

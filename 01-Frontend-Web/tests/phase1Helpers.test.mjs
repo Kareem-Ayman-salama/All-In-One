@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import {
   computeVideoCompletion,
   isCorporateOrganization,
+  isTenantNavItemVisible,
   normalizeTrueFalseValue,
   parseQuizBulkCsv,
+  safeCount,
   sanitizeWhatsAppPhone,
   shouldShowUpgradeCta
 } from "../src/utils/phase1Helpers.js";
+import { API_ERROR_CATALOG, getApiErrorMessage, isRetryableApiError } from "../src/services/apiErrors.js";
 
 test("normalizeTrueFalseValue normalizes English, Arabic, numeric, and boolean inputs", () => {
   assert.equal(normalizeTrueFalseValue(true), "true");
@@ -93,4 +96,35 @@ test("computeVideoCompletion accurately computes percentage and 85% completion t
   assert.deepEqual(computeVideoCompletion(85, 100), { percentage: 85, isCompleted: true });
   assert.deepEqual(computeVideoCompletion(120, 100), { percentage: 100, isCompleted: true });
   assert.deepEqual(computeVideoCompletion(-10, 100), { percentage: 0, isCompleted: false });
+});
+
+test("isTenantNavItemVisible hides academic-only modules for corporate tenants while preserving academies and solo instructors", () => {
+  assert.equal(isTenantNavItemVisible("dashboard", { isCompany: true }), true);
+  assert.equal(isTenantNavItemVisible("rooms", { isCompany: true }), true);
+  assert.equal(isTenantNavItemVisible("files", { isCompany: true }), true);
+  assert.equal(isTenantNavItemVisible("security", { isCompany: true }), true);
+  assert.equal(isTenantNavItemVisible("courses", { isCompany: true }), false);
+  assert.equal(isTenantNavItemVisible("guardians", { isCompany: true }), false);
+  assert.equal(isTenantNavItemVisible("academyProfile", { isCompany: true }), false);
+  assert.equal(isTenantNavItemVisible("courses", { isCompany: false, soloInstructor: false }), true);
+  assert.equal(isTenantNavItemVisible("guardians", { isCompany: false, soloInstructor: false }), true);
+  assert.equal(isTenantNavItemVisible("guardians", { isCompany: false, soloInstructor: true }), false);
+  assert.equal(isTenantNavItemVisible("courses", { isCompany: false, soloInstructor: true }), true);
+});
+
+test("safeCount prevents fabricated fallback values when room counts are zero or missing", () => {
+  assert.equal(safeCount(0), 0);
+  assert.equal(safeCount(undefined), 0);
+  assert.equal(safeCount(null), 0);
+  assert.equal(safeCount(-5), 0);
+  assert.equal(safeCount("not-a-number"), 0);
+  assert.equal(safeCount(12), 12);
+  assert.equal(safeCount(7.9), 7);
+});
+
+test("API_ERROR_CATALOG includes bilingual retryable TIMEOUT error mapping", () => {
+  assert.equal(Boolean(API_ERROR_CATALOG.TIMEOUT), true);
+  assert.equal(isRetryableApiError({ code: "TIMEOUT" }), true);
+  assert.match(getApiErrorMessage({ code: "TIMEOUT" }, "en"), /timed out|took too long/i);
+  assert.match(getApiErrorMessage({ code: "TIMEOUT" }, "ar"), /استغرق الطلب/);
 });

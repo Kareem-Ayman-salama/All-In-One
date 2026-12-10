@@ -121,3 +121,59 @@ export function computeVideoCompletion(watchedSeconds, totalDurationSeconds) {
     isCompleted: percentage >= 85
   };
 }
+
+export const CORPORATE_TENANT_NAV_IDS = new Set([
+  "dashboard",
+  "rooms",
+  "files",
+  "members",
+  "invitations",
+  "invoices",
+  "subscription",
+  "calendar",
+  "meetings",
+  "messages",
+  "announcements",
+  "tasks",
+  "reports",
+  "analytics",
+  "security",
+  "activity",
+  "notifications",
+  "settings"
+]);
+
+export const SOLO_INSTRUCTOR_NAV_IDS = new Set([
+  "dashboard",
+  "courses",
+  "curriculum",
+  "files",
+  "members",
+  "assignments",
+  "quizzes",
+  "attendance",
+  "announcements",
+  "certificates",
+  "rooms",
+  "batches",
+  "calendar",
+  "messages",
+  "academyProfile",
+  "analytics",
+  "settings"
+]);
+
+export function isTenantNavItemVisible(itemId, { isCompany = false, soloInstructor = false } = {}) {
+  if (isCompany) {
+    return CORPORATE_TENANT_NAV_IDS.has(itemId);
+  }
+  if (soloInstructor) {
+    return SOLO_INSTRUCTOR_NAV_IDS.has(itemId);
+  }
+  return true;
+}
+
+export function safeCount(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}

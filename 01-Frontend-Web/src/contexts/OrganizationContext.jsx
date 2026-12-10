@@ -24,25 +24,33 @@ export function OrganizationProvider({ children }) {
       return () => { current = false; };
     }
     setLoading(true);
-    organizationRepository.listMemberships(user).then((items) => {
-      if (!current) return;
-      setMemberships(items);
-      const saved = window.localStorage.getItem(selectionKey(user));
-      const validSaved = items.some((item) => item.organizationId === saved);
-      const firstLearningMembership = items.find((item) => isLearningMembership(item.role));
-      // End users get a unified learning view across every active membership.
-      // We still keep a primary organization for scoped API actions, but we do
-      // not force students through an organization picker on every sign-in.
-      const shouldUseUnifiedView = items.some((item) => isLearningMembership(item.role));
-      setActiveOrganizationId(
-        validSaved
-          ? saved
-          : (items.length === 1 || shouldUseUnifiedView)
-            ? firstLearningMembership?.organizationId || items[0]?.organizationId || null
-            : null
-      );
-      setLoading(false);
-    });
+    organizationRepository.listMemberships(user)
+      .then((items) => {
+        if (!current) return;
+        const safeItems = Array.isArray(items) ? items : [];
+        setMemberships(safeItems);
+        const saved = window.localStorage.getItem(selectionKey(user));
+        const validSaved = safeItems.some((item) => item.organizationId === saved);
+        const firstLearningMembership = safeItems.find((item) => isLearningMembership(item.role));
+        // End users get a unified learning view across every active membership.
+        // We still keep a primary organization for scoped API actions, but we do
+        // not force students through an organization picker on every sign-in.
+        const shouldUseUnifiedView = safeItems.some((item) => isLearningMembership(item.role));
+        setActiveOrganizationId(
+          validSaved
+            ? saved
+            : (safeItems.length === 1 || shouldUseUnifiedView)
+              ? firstLearningMembership?.organizationId || safeItems[0]?.organizationId || null
+              : null
+        );
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!current) return;
+        setMemberships([]);
+        setActiveOrganizationId(null);
+        setLoading(false);
+      });
     return () => { current = false; };
   }, [user]);
 
@@ -69,7 +77,7 @@ export function OrganizationProvider({ children }) {
     },
     can(permission) {
       if (user?.role === "super-admin") return true;
-      return Boolean(activeMembership?.permissions.includes(permission));
+      return Array.isArray(activeMembership?.permissions) && Boolean(activeMembership?.permissions.includes(permission));
     },
     hasOrganizationRole(role) {
       return activeMembership?.role === role;
@@ -78,10 +86,10 @@ export function OrganizationProvider({ children }) {
       return user?.role === role;
     },
     isModuleEnabled(module) {
-      return Boolean(activeMembership?.modules.includes(module));
+      return Array.isArray(activeMembership?.modules) && Boolean(activeMembership?.modules.includes(module));
     },
     isFeatureAvailable(feature) {
-      return Boolean(activeMembership?.modules.includes(feature));
+      return Array.isArray(activeMembership?.modules) && Boolean(activeMembership?.modules.includes(feature));
     },
     getPlanLimit(limit) {
       return activeMembership?.limits?.[limit] ?? null;

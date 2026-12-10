@@ -784,8 +784,8 @@ export function StudentAssignmentsWorkspaceTab({ roomId, courseId }) {
               <article
                 key={assignment.id}
                 style={{
-                  background: "#ffffff",
-                  border: "1px solid #e2e8f0",
+                  background: "var(--stitch-surface)",
+                  border: "1px solid var(--stitch-border)",
                   borderRadius: "14px",
                   padding: "1.25rem",
                   boxShadow: "0 2px 8px rgba(0,0,0,0.03)"
@@ -801,13 +801,13 @@ export function StudentAssignmentsWorkspaceTab({ roomId, courseId }) {
                             ? tx("تم التسليم — بانتظار تصحيح المعلم ⏳", "Submitted — Awaiting Review ⏳")
                             : tx("مطلوب تسليمه 📝", "Pending Submission 📝")}
                       </Badge>
-                      <span style={{ fontSize: "12px", color: "#64748b" }}>
+                      <span style={{ fontSize: "12px", color: "var(--stitch-muted)" }}>
                         <Calendar size={13} style={{ display: "inline", verticalAlign: "middle", marginInlineEnd: 4 }} />
                         {tx("آخر موعد:", "Due:")} {assignment.dueAt ? assignment.dueAt.slice(0, 10) : "—"}
                       </span>
                     </div>
-                    <h3 style={{ fontSize: "17px", fontWeight: "700", margin: "4px 0" }}>{titleFor(assignment, tx)}</h3>
-                    <p style={{ color: "#475569", fontSize: "14px", margin: "6px 0" }}>{assignment.description}</p>
+                    <h3 style={{ fontSize: "17px", fontWeight: "700", margin: "4px 0", color: "var(--stitch-ink)" }}>{titleFor(assignment, tx)}</h3>
+                    <p style={{ color: "var(--stitch-muted)", fontSize: "14px", margin: "6px 0" }}>{assignment.description}</p>
                   </div>
 
                   {!userSub ? (
@@ -823,14 +823,14 @@ export function StudentAssignmentsWorkspaceTab({ roomId, courseId }) {
                 </div>
 
                 {userSub && (
-                  <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "10px 14px", borderRadius: "8px", marginTop: "12px", fontSize: "13px" }}>
+                  <div style={{ background: "var(--stitch-soft)", border: "1px solid var(--stitch-border)", padding: "10px 14px", borderRadius: "8px", marginTop: "12px", fontSize: "13px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                      <span style={{ color: "#475569", fontWeight: "600" }}>{tx("حلك المرفوع:", "Your Submission:")}</span>
-                      <small style={{ color: "#94a3b8" }}>{userSub.submittedAt ? new Date(userSub.submittedAt).toLocaleDateString() : tx("مؤخراً", "Recently")}</small>
+                      <span style={{ color: "var(--stitch-muted)", fontWeight: "600" }}>{tx("حلك المرفوع:", "Your Submission:")}</span>
+                      <small style={{ color: "var(--stitch-muted)" }}>{userSub.submittedAt ? new Date(userSub.submittedAt).toLocaleDateString() : tx("مؤخراً", "Recently")}</small>
                     </div>
-                    {userSub.submissionText && <p style={{ margin: "4px 0", color: "#1e293b", lineHeight: "1.5" }}>{userSub.submissionText}</p>}
+                    {userSub.submissionText && <p style={{ margin: "4px 0", color: "var(--stitch-ink)", lineHeight: "1.5" }}>{userSub.submissionText}</p>}
                     {userSub.attachmentUrl && (
-                      <a href={userSub.attachmentUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "4px", color: "#2563eb", fontWeight: "600", marginTop: "4px" }}>
+                      <a href={userSub.attachmentUrl} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: "4px", color: "#3b82f6", fontWeight: "600", marginTop: "4px" }}>
                         <ExternalLink size={13} /> {userSub.fileName || tx("معاينة الملف المرفق", "View submitted attachment")}
                       </a>
                     )}
@@ -838,9 +838,9 @@ export function StudentAssignmentsWorkspaceTab({ roomId, courseId }) {
                 )}
 
                 {userSub?.feedback && (
-                  <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", padding: "10px 14px", borderRadius: "8px", marginTop: "10px" }}>
-                    <strong style={{ color: "#166534", fontSize: "13px" }}>{tx("تقييم وملاحظات المدرس:", "Instructor Feedback:")}</strong>
-                    <p style={{ margin: "4px 0 0", color: "#14532d", fontSize: "13px" }}>{userSub.feedback}</p>
+                  <div style={{ background: "rgba(16, 185, 129, 0.12)", border: "1px solid rgba(16, 185, 129, 0.3)", padding: "10px 14px", borderRadius: "8px", marginTop: "10px" }}>
+                    <strong style={{ color: "#10b981", fontSize: "13px" }}>{tx("تقييم وملاحظات المدرس:", "Instructor Feedback:")}</strong>
+                    <p style={{ margin: "4px 0 0", color: "var(--stitch-ink)", fontSize: "13px" }}>{userSub.feedback}</p>
                   </div>
                 )}
               </article>
@@ -967,8 +967,8 @@ export function StudentQuizzesWorkspaceTab({ roomId, courseId }) {
               <article
                 key={quiz.id}
                 style={{
-                  background: "#ffffff",
-                  border: "1px solid #e2e8f0",
+                  background: "var(--stitch-surface)",
+                  border: "1px solid var(--stitch-border)",
                   borderRadius: "14px",
                   padding: "1.25rem",
                   boxShadow: "0 2px 8px rgba(0,0,0,0.03)"
@@ -984,14 +984,14 @@ export function StudentQuizzesWorkspaceTab({ roomId, courseId }) {
                       ) : (
                         <Badge tone="primary">{tx("جديد", "New")}</Badge>
                       )}
-                      <span style={{ fontSize: "12px", color: "#64748b" }}>
+                      <span style={{ fontSize: "12px", color: "var(--stitch-muted)" }}>
                         <Timer size={13} style={{ display: "inline", verticalAlign: "middle", marginInlineEnd: 4 }} />
                         {quiz.durationMinutes} min · {tx("درجة النجاح:", "Pass:")} {quiz.passingScore}%
                       </span>
                     </div>
-                    <h3 style={{ fontSize: "17px", fontWeight: "700", margin: "4px 0" }}>{titleFor(quiz, tx)}</h3>
-                    <p style={{ color: "#475569", fontSize: "14px", margin: "6px 0" }}>{quiz.description}</p>
-                    <small style={{ color: "#64748b" }}>
+                    <h3 style={{ fontSize: "17px", fontWeight: "700", margin: "4px 0", color: "var(--stitch-ink)" }}>{titleFor(quiz, tx)}</h3>
+                    <p style={{ color: "var(--stitch-muted)", fontSize: "14px", margin: "6px 0" }}>{quiz.description}</p>
+                    <small style={{ color: "var(--stitch-muted)" }}>
                       {tx("المحاولات المتبقية:", "Attempts remaining:")} {Math.max(0, attemptsLeft)} / {quiz.maxAttempts || 2}
                     </small>
                   </div>
@@ -1026,9 +1026,9 @@ export function StudentQuizzesWorkspaceTab({ roomId, courseId }) {
         {activeQuizPlayer && !quizResult && (
           <div>
             {/* TIMER BAR */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f1f5f9", padding: "10px 14px", borderRadius: "8px", marginBottom: "1rem" }}>
-              <span style={{ fontWeight: "600", color: "#334155" }}>{tx("الوقت المتبقي:", "Time Remaining:")}</span>
-              <strong style={{ fontSize: "18px", color: timeLeft < 60 ? "#ef4444" : "#4f46e5", display: "flex", alignItems: "center", gap: "6px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--stitch-soft)", border: "1px solid var(--stitch-border)", padding: "10px 14px", borderRadius: "8px", marginBottom: "1rem" }}>
+              <span style={{ fontWeight: "600", color: "var(--stitch-ink)" }}>{tx("الوقت المتبقي:", "Time Remaining:")}</span>
+              <strong style={{ fontSize: "18px", color: timeLeft < 60 ? "#ef4444" : "#3b82f6", display: "flex", alignItems: "center", gap: "6px" }}>
                 <Clock size={18} />
                 {formatTimer(timeLeft)}
               </strong>
@@ -1037,10 +1037,10 @@ export function StudentQuizzesWorkspaceTab({ roomId, courseId }) {
             {/* QUESTIONS LIST */}
             <div style={{ display: "grid", gap: "1.25rem", maxHeight: "400px", overflowY: "auto", paddingRight: "4px" }}>
               {(activeQuizPlayer.questions || []).map((q, idx) => (
-                <div key={q.id} style={{ background: "#f8fafc", padding: "14px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
+                <div key={q.id} style={{ background: "var(--stitch-soft)", padding: "14px", borderRadius: "10px", border: "1px solid var(--stitch-border)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
-                    <strong>{idx + 1}. {titleFor(q, tx) || q.questionText}</strong>
-                    <small style={{ color: "#64748b" }}>{q.points || 10} {tx("درجات", "pts")}</small>
+                    <strong style={{ color: "var(--stitch-ink)" }}>{idx + 1}. {titleFor(q, tx) || q.questionText}</strong>
+                    <small style={{ color: "var(--stitch-muted)" }}>{q.points || 10} {tx("درجات", "pts")}</small>
                   </div>
 
                   {q.type === "short_answer" ? (
@@ -1049,7 +1049,7 @@ export function StudentQuizzesWorkspaceTab({ roomId, courseId }) {
                       value={answers[q.id] || ""}
                       onChange={(event) => setAnswers({ ...answers, [q.id]: event.target.value })}
                       placeholder={tx("اكتب إجابتك هنا...", "Type your answer...")}
-                      style={{ width: "100%", minHeight: "44px", padding: "10px 12px", border: "1px solid #cbd5e1", borderRadius: "8px", font: "inherit" }}
+                      style={{ width: "100%", minHeight: "44px", padding: "10px 12px", background: "var(--stitch-surface)", color: "var(--stitch-ink)", border: "1px solid var(--stitch-border)", borderRadius: "8px", font: "inherit" }}
                     />
                   ) : <div style={{ display: "grid", gap: "8px", marginTop: "8px" }}>
                     {(q.options || []).map((opt, optionIndex) => {
@@ -1063,8 +1063,8 @@ export function StudentQuizzesWorkspaceTab({ roomId, courseId }) {
                           alignItems: "center",
                           gap: "10px",
                           padding: "8px 12px",
-                          background: answers[q.id] === optionId ? "#e0e7ff" : "#ffffff",
-                          border: answers[q.id] === optionId ? "1.5px solid #4f46e5" : "1px solid #cbd5e1",
+                          background: answers[q.id] === optionId ? "rgba(59, 130, 246, 0.16)" : "var(--stitch-surface)",
+                          border: answers[q.id] === optionId ? "1.5px solid #3b82f6" : "1px solid var(--stitch-border)",
                           borderRadius: "8px",
                           cursor: "pointer"
                         }}
@@ -1075,7 +1075,7 @@ export function StudentQuizzesWorkspaceTab({ roomId, courseId }) {
                           checked={answers[q.id] === optionId}
                           onChange={() => setAnswers({ ...answers, [q.id]: optionId })}
                         />
-                        <span style={{ fontSize: "14px", color: "#1e293b" }}>{optionText}</span>
+                        <span style={{ fontSize: "14px", color: "var(--stitch-ink)" }}>{optionText}</span>
                       </label>
                     );})}
                   </div>}

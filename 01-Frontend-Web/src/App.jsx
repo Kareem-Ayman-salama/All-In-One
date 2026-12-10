@@ -16,6 +16,7 @@ import { ForcePasswordChangePage } from "./pages/ForcePasswordChangePage";
 import { RolePicker } from "./pages/RolePicker";
 import { WorkspaceSelectionPage } from "./pages/WorkspaceSelectionPage";
 import { api } from "./services/api";
+import { getApiErrorMessage } from "./services/apiErrors";
 import { isLearningMembership } from "./domain/organization";
 
 const EndUserApp = lazy(() => import("./pages/EndUserApp").then((m) => ({ default: m.EndUserApp })));
@@ -129,10 +130,11 @@ function normalizeCalendarEvent(event) {
 function DataGate({ app }) {
   const { user } = useAuth();
   const { loading: organizationLoading, activeOrganization, memberships } = useOrganization();
-  const { direction } = useLanguage();
+  const { direction, language } = useLanguage();
   const bt = useBilingualText();
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let mounted = true;
@@ -237,7 +239,7 @@ function DataGate({ app }) {
     return () => {
       mounted = false;
     };
-  }, [activeOrganization?.id, app, memberships, organizationLoading]);
+  }, [activeOrganization?.id, app, memberships, organizationLoading, retryCount]);
 
   const appData = useMemo(() => {
     if (!data) return null;
@@ -251,10 +253,10 @@ function DataGate({ app }) {
   if (loadError) {
     return (
       <main className="error-page" dir={direction}>
-        <section className="card error-card">
+        <section className="card error-card" role="alert">
           <h1>{bt("تعذر تحميل مساحة العمل", "Failed to load workspace")}</h1>
-          <p>{loadError.message}</p>
-          <button className="btn btn-primary" onClick={() => window.location.reload()}>
+          <p>{getApiErrorMessage(loadError, language)}</p>
+          <button type="button" className="btn btn-primary" onClick={() => setRetryCount((n) => n + 1)}>
             {bt("إعادة المحاولة", "Try again")}
           </button>
         </section>

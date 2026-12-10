@@ -24,6 +24,7 @@ import {
   Search,
   Settings,
   Shield,
+  Sun,
   UserPlus,
   Users,
   Video,
@@ -243,7 +244,12 @@ export function AppLayout({ appTitle, user, nav, children }) {
 
         <div className="stitch-sidebar-bottom">
           <button className="stitch-nav-item stitch-help-link" type="button" onClick={() => setHelpOpen(true)}><HelpCircle size={20} /><span>{t.shell.help}</span></button>
-          {shouldShowUpgradeCta(user) && <button className="stitch-upgrade" type="button" onClick={() => navigate(nav.find((item) => item.id === "subscription" || item.id === "subscriptions")?.path || "#")}>{t.shell.upgrade}</button>}
+          {(() => {
+            const upgradePath = nav.find((item) => item.id === "subscription" || item.id === "subscriptions")?.path;
+            return shouldShowUpgradeCta(user) && upgradePath ? (
+              <button className="stitch-upgrade" type="button" onClick={() => navigate(upgradePath)}>{t.shell.upgrade}</button>
+            ) : null;
+          })()}
         </div>
       </aside>
 
@@ -279,7 +285,7 @@ export function AppLayout({ appTitle, user, nav, children }) {
           <div className="stitch-top-actions">
             {import.meta.env.DEV && import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === "true" && <QuickRoleSwitcher />}
             <button className="stitch-lang-toggle" onClick={toggleLanguage} type="button" aria-label={t.common.language}>{language === "ar" ? "English" : "العربية"}<Globe2 size={18} /></button>
-            <button className="stitch-icon-button" onClick={toggleTheme} type="button" aria-label={t.shell.appearance}><Moon size={22} /></button>
+            <button className="stitch-icon-button" onClick={toggleTheme} type="button" aria-label={t.shell.appearance} aria-pressed={theme === "dark"}>{theme === "dark" ? <Sun size={22} /> : <Moon size={22} />}</button>
             <button className={`stitch-icon-button stitch-topbar-notifications ${unreadCount ? "has-dot" : ""}`} type="button" onClick={() => setNotificationsOpen(true)} aria-label={t.shell.notifications}><Bell size={22} />{unreadCount > 0 && <small>{Math.min(unreadCount, 9)}</small>}</button>
             <span className="stitch-divider" />
             <div className="stitch-account-wrap" ref={accountRef}>
@@ -289,8 +295,8 @@ export function AppLayout({ appTitle, user, nav, children }) {
               </button>
               {accountOpen && <div className="stitch-account-menu">
                 <div className="stitch-account-head"><i>{user.avatar ? <img src={user.avatar} alt="" /> : user.name.slice(0, 2).toUpperCase()}</i><div><strong>{user.name}</strong><span>{theme === "dark" ? t.common.dark : t.common.light} · {t.common.online}</span></div></div>
-                <NavLink onClick={() => setAccountOpen(false)} to={nav.find((item) => item.id === "settings")?.path || "#"}><Settings size={17} />{t.shell.settings}</NavLink>
-                <button onClick={toggleTheme} type="button"><Moon size={17} />{t.shell.appearance}</button>
+                {nav.find((item) => item.id === "settings")?.path && <NavLink onClick={() => setAccountOpen(false)} to={nav.find((item) => item.id === "settings").path}><Settings size={17} />{t.shell.settings}</NavLink>}
+                <button onClick={toggleTheme} type="button">{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}{t.shell.appearance}</button>
                 <button className="account-logout" onClick={handleLogout} type="button"><LogOut size={16} /> {t.shell.logout}</button>
               </div>}
             </div>
@@ -298,7 +304,7 @@ export function AppLayout({ appTitle, user, nav, children }) {
         </header>
 
         <div className="stitch-content">{children}</div>
-        <footer className="stitch-footer"><div><strong>AIN Platform</strong><span>© 2026 AIN Platform. {t.shell.footerRights}</span></div><nav><a href="/privacy">{t.shell.privacy}</a><a href="/terms">{t.shell.terms}</a><a href="/support">{t.shell.support}</a></nav></footer>
+        <footer className="stitch-footer"><div><strong>AIN Platform</strong><span>© 2026 AIN Platform. {t.shell.footerRights}</span></div><nav><NavLink to="/privacy">{t.shell.privacy}</NavLink><NavLink to="/terms">{t.shell.terms}</NavLink><NavLink to="/support">{t.shell.support}</NavLink></nav></footer>
       </main>
 
       <SearchCommandOverlay open={searchOpen} onClose={() => setSearchOpen(false)} user={user} onHelp={() => setHelpOpen(true)} />
