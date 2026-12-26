@@ -52,6 +52,16 @@ class AssignmentsAndQuizzesTest extends TestCase
         $student = User::factory()->create();
         Sanctum::actingAs($student);
 
+        $this->getJson('/api/v1/student/assignments')->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson("/api/v1/student/assignments/{$assignmentId}/submit", [
+            'submissionText' => 'Not a member',
+        ])->assertNotFound();
+
+        $this->addStudentMembership($firstOrg, $student);
+        $this->getJson('/api/v1/student/assignments')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson("/api/v1/organizations/{$firstOrg->id}/assignments/{$assignmentId}/submissions")
+            ->assertForbidden();
+
         $submitRes = $this->postJson("/api/v1/student/assignments/{$assignmentId}/submit", [
             'submissionText' => 'Here is my completed assignment architecture proposal.',
             'attachmentUrl' => 'https://storage.ain.edu/submissions/doc-123.pdf',

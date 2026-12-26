@@ -7,8 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\Organization;
+use App\Models\User;
 use App\Services\Operations\OperationRecorder;
 use App\Support\ApiResponse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,7 +22,7 @@ class AssignmentController extends Controller
         $org = $this->organization($request);
         $user = $request->user();
 
-        $items = Assignment::query()
+        $items = ($user->hasRole('student', $org->id) ? $this->learnerAssignments($user) : Assignment::query())
             ->with(['room:id,name', 'course:id,title,title_ar', 'creator:id,name'])
             ->withCount('submissions')
             ->where('organization_id', $org->id)
@@ -159,9 +161,8 @@ class AssignmentController extends Controller
     {
         $user = $request->user();
 
-        $query = Assignment::query()
+        $query = $this->learnerAssignments($user)
             ->with(['room:id,name', 'course:id,title,title_ar'])
-            ->where('status', 'published')
             ->when($request->filled('roomId'), fn ($q) => $q->where('room_id', $request->string('roomId')))
             ->when($request->filled('courseId'), fn ($q) => $q->where('course_id', $request->string('courseId')))
             ->orderByRaw('due_at IS NULL')
@@ -193,7 +194,7 @@ class AssignmentController extends Controller
     public function submit(Request $request, string $assignment, OperationRecorder $recorder): JsonResponse
     {
         $user = $request->user();
-        $model = Assignment::query()->where('status', '!=', 'closed')->find($assignment);
+        $model = $this->learnerAssignments($user)->find($assignment);
 
         if (! $model) {
             throw new ApiException('RESOURCE_NOT_FOUND', 'Assignment not found or closed.', 404);
@@ -267,6 +268,28 @@ class AssignmentController extends Controller
         return $attributes;
     }
 
+    private function learnerAssignments(User $user): Builder
+    {
+        return Assignment::query()
+            ->where('status', 'published')
+            ->whereHas('organization.memberships', function (Builder $membership) use ($user): void {
+                $membership->where('user_id', $user->id)->where('status', 'active')
+                    ->whereHas('role', fn (Builder $role) => $role->where('name', 'student'));
+            })
+            ->where(function (Builder $query) use ($user): void {
+                $query->whereNull('room_id')->orWhereHas('room.memberships', function (Builder $member) use ($user): void {
+                    $member->where('user_id', $user->id)->where('status', 'active');
+                });
+            })
+            ->where(function (Builder $query) use ($user): void {
+                $query->whereNull('course_id')->orWhereHas('course.enrollments', function (Builder $enrollment) use ($user): void {
+                    $enrollment->where('student_id', $user->id)->whereIn('status', ['active', 'completed'])
+                        ->where(fn (Builder $start) => $start->whereNull('access_starts_at')->orWhere('access_starts_at', '<=', now()))
+                        ->where(fn (Builder $end) => $end->whereNull('access_ends_at')->orWhere('access_ends_at', '>=', now()));
+                });
+            });
+    }
+
     private function organization(Request $request): Organization
     {
         return $request->attributes->get('active_organization');
@@ -274,8 +297,10 @@ class AssignmentController extends Controller
 
     private function assignment(Request $request, string $id): Assignment
     {
-        $assignment = Assignment::query()
-            ->where('organization_id', $this->organization($request)->id)
+        $org = $this->organization($request);
+        $user = $request->user();
+        $assignment = ($user->hasRole('student', $org->id) ? $this->learnerAssignments($user) : Assignment::query())
+            ->where('organization_id', $org->id)
             ->find($id);
 
         if (! $assignment) {

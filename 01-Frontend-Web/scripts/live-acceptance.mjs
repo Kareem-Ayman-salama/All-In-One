@@ -13,7 +13,7 @@ const out = path.resolve(AIN_EVIDENCE);
 assert(!out.startsWith(path.resolve("public")) && !out.startsWith(path.resolve("dist")));
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: process.env.AIN_BROWSER_CHANNEL });
-const roles = (AIN_ROLES || "public,super,owner,teacher,student,register,guardian,corporate,employee,admin,staff,second,solo").split(",");
+const roles = (AIN_ROLES || "public,super,owner,teacher,student,grader,learner,register,guardian,corporate,employee,admin,staff,second,solo").split(",");
 const run = Date.now().toString(36);
 const rows = [];
 const button = (page, name) => page.getByRole("button", { name, exact: true }).first();
@@ -94,7 +94,7 @@ async function navigate(page, route) {
 async function scenario(role) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  page.setDefaultTimeout(60000);
+  page.setDefaultTimeout(process.env.CI ? 15000 : 90000);
   const events = [];
   const errors = [];
   await context.route(/^https?:\/\/(?:fonts\.|cdn\.jsdelivr\.net|www\.google)/, route => route.abort());
@@ -191,7 +191,8 @@ async function scenario(role) {
       }
       return;
     }
-    if (!await check("login", () => login(page, role))) return;
+    const account = ({ grader: "teacher", learner: "student" })[role] || role;
+    if (!await check("login", () => login(page, account))) return;
     await trace();
     await check("refresh", async () => {
       const url = page.url();
@@ -206,7 +207,7 @@ async function scenario(role) {
       await page.locator(".stitch-profile").click();
       await page.locator(".account-logout").click();
       await page.waitForURL("**/login**");
-      await login(page, role);
+      await login(page, account);
     });
   } finally {
     if (recording) await context.tracing.stop({ path: file(role + ".zip") });
@@ -272,9 +273,9 @@ async function actions(role, page, check) {
       await page.getByText(title, { exact: true }).first().waitFor();
     });
   }
-  if (role === "corporate") {
+  if (role === "corporate" || role === "owner") {
     await check("room", async () => {
-      assert.equal(await page.locator('a[href="/tenant-admin/courses"]').count(), 0);
+      if (role === "corporate") assert.equal(await page.locator('a[href="/tenant-admin/courses"]').count(), 0);
       await tenant("rooms");
       await button(page, "Create room").click();
       const title = "QA Planning " + run;
@@ -284,6 +285,8 @@ async function actions(role, page, check) {
       await page.reload();
       await page.getByText(title, { exact: true }).first().waitFor();
     });
+  }
+  if (role === "corporate") {
     await check("invite", async () => {
       await tenant("members");
       await button(page, "Invite member").click();
@@ -291,6 +294,135 @@ async function actions(role, page, check) {
       await page.locator("#invite-member-form input[type=email]").fill("colleague-" + run + "@ain.test");
       await change(page, /\/invitations$/, () => page.locator('[form="invite-member-form"]').click());
       await page.locator("#invite-member-form").waitFor({ state: "hidden" });
+    });
+  }
+  const date = days => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+  const assignment = "Syntax homework " + run;
+  const quiz = "Grammar assessment " + run;
+  const form = page.locator("form.learning-form:visible");
+  const fill = async fields => {
+    for (const [key, value] of Object.entries(fields)) {
+      await form.locator('[name="' + key + '"]').fill(value);
+    }
+  };
+  const save = async (endpoint, fields) => {
+    await fill(fields);
+    await change(page, endpoint, () => form.locator('button[type="submit"]').click());
+    await form.waitFor({ state: "hidden" });
+    await page.reload();
+    await page.getByText(fields.title, { exact: true }).first().waitFor();
+  };
+  if (role === "owner") {
+    await check("cohort", async () => {
+      await tenant("batches");
+      await button(page, "New Cohort").click();
+      await form.locator("select[name=courseId]").selectOption({ label: "Grammar review " + run + " owner" });
+      await save(/\/batches$/, {
+        title: "Evening group " + run, titleAr: "مجموعة المساء",
+        startDate: date(3), endDate: date(32), startTime: "17:00", endTime: "18:00", location: "Online"
+      });
+    });
+  }
+  if (role === "teacher") {
+    await check("homework", async () => {
+      await tenant("assignments");
+      await button(page, "Create Assignment").click();
+      await save(/\/assignments$/, { title: assignment, titleAr: "تدريب نحوي", dueAt: date(7), description: "Identify the noun" });
+    });
+    await check("assessment", async () => {
+      await tenant("quizzes");
+      await button(page, "Create Quiz").click();
+      await page.getByPlaceholder("Question text in English").fill("Which word is a noun?");
+      for (const [letter, word] of Object.entries({ A: "كتاب", B: "يلعب", C: "في" })) {
+        await page.getByPlaceholder("Option " + letter).fill(word);
+      }
+      await save(/\/quizzes$/, { title: quiz, titleAr: "اختبار الأسماء" });
+    });
+  }
+  if (role === "student") {
+    await check("submit", async () => {
+      await navigate(page, "/end-user/assignments");
+      const card = page.locator("article").filter({ hasText: assignment });
+      await card.getByRole("button", { name: "Submit Work" }).click();
+      await fill({ submissionText: "Noun example: كتاب" });
+      await change(page, /\/submit$/, () => button(page, "Submit Assignment").click());
+      await page.reload();
+      await card.getByText(/Awaiting Review/).waitFor();
+    });
+    await check("attempt", async () => {
+      await navigate(page, "/end-user/quizzes");
+      await page.getByText(quiz, { exact: true }).first().waitFor();
+      await button(page, "Start Quiz").click();
+      await page.locator('input[name^="answer-"]').first().check();
+      const result = await change(page, /\/attempt$/, () => button(page, "Finish & Submit Answers").click());
+      assert.equal(result.percentage, 100);
+      assert.equal(result.passed, true);
+      await page.getByText(/Your final score/).waitFor();
+      await page.reload();
+      await page.getByText(/Passed \(100%\)/).first().waitFor();
+    });
+  }
+  if (role === "grader") {
+    await check("grade", async () => {
+      await tenant("assignments");
+      const card = page.locator("article").filter({ hasText: assignment });
+      const review = () => card.getByRole("button", { name: "Review Submissions" }).click();
+      await review();
+      await button(page, "Grade").click();
+      await page.locator("input[name=score]").fill("93");
+      const graded = await change(page, /\/grade$/, () => button(page, "Submit Grade").click());
+      assert.equal(graded.score, 93);
+      await page.reload();
+      await review();
+      await button(page, "Edit Grade").waitFor();
+    });
+  }
+  if (role === "learner") {
+    await check("feedback", async () => {
+      await navigate(page, "/end-user/assignments");
+      await page.locator("article").filter({ hasText: assignment }).getByText(/93\/100/).waitFor();
+    });
+  }
+  if (role === "corporate") {
+    await check("task", async () => {
+      await tenant("tasks");
+      await button(page, "New task").click();
+      await save(/\/tasks$/, {
+        title: "Prepare briefing " + run, titleAr: "إعداد العرض", assignee: "QA Employee",
+        dueDate: date(4), scope: "QA Planning " + run
+      });
+    });
+    await check("announcement", async () => {
+      await tenant("announcements");
+      await button(page, "New announcement").click();
+      await save(/\/announcements$/, {
+        title: "Team bulletin " + run, titleAr: "إعلان للفريق",
+        roomName: "QA Planning " + run, audience: "Organization",
+        body: "Please review the new schedule.", bodyAr: "يرجى مراجعة الجدول الجديد"
+      });
+    });
+  }
+  if (role === "employee") {
+    await check("bulletin", async () => {
+      await navigate(page, "/end-user/announcements");
+      await page.getByText("Team bulletin " + run, { exact: true }).first().waitFor();
+    });
+  }
+  if (role === "solo") {
+    await check("lesson", async () => {
+      await tenant("curriculum");
+      const select = page.locator('main select').first();
+      const course = select.locator("option").filter({ hasText: /From Foundations to Mastery/ }).first();
+      await select.selectOption({ value: await course.getAttribute("value") });
+      await button(page, "Add Lesson").click();
+      const title = "Sentence structure " + run;
+      await page.getByPlaceholder("e.g. Introduction to Syntax").fill(title);
+      await change(page, /\/lessons$/, () => button(page, "Save as Draft").click());
+      const lesson = page.locator(".curriculum-lesson").filter({ hasText: title });
+      await change(page, /\/lessons\/[^/]+$/, () => lesson.getByRole("button", { name: "Publish" }).click());
+      await page.reload();
+      await select.selectOption({ value: await course.getAttribute("value") });
+      await lesson.getByText("Published").waitFor();
     });
   }
   const views = {

@@ -55,7 +55,10 @@ export const learningRepository = {
         request("events"),
         request("tasks"),
         request("assignments"),
-        request("quizzes")
+        membership?.role === "student" && canRead(membership, "quizzes")
+          ? httpClient("/student/quizzes?perPage=100").then(rows =>
+              rows.filter(row => (row.organization_id || row.organizationId) === organizationId))
+          : request("quizzes")
       ]);
       return {
         courses: camelize(courses),
@@ -166,6 +169,15 @@ export const learningRepository = {
       method: "PATCH",
       body: JSON.stringify(payload)
     });
+  },
+
+  async getSubmissions(organizationId, assignmentId) {
+    const rows = await httpClient(`/organizations/${organizationId}/assignments/${assignmentId}/submissions?perPage=100`);
+    return camelize(rows).map(row => ({
+      ...row,
+      studentName: row.student?.name,
+      studentEmail: row.student?.email
+    }));
   },
 
   async gradeSubmission(organizationId, assignmentId, submissionId, payload) {

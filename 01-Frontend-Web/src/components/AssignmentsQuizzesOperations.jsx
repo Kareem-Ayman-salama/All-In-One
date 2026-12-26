@@ -42,7 +42,7 @@ function titleFor(item, tx) {
    1. INSTRUCTOR / ADMIN: ASSIGNMENTS MANAGEMENT PAGE
    ========================================================================= */
 export function AssignmentsManagementPage() {
-  const { assignments, submissions, createAssignment, deleteAssignment, gradeSubmission } = useLearning();
+  const { assignments, submissions, createAssignment, deleteAssignment, loadSubmissions, gradeSubmission } = useLearning();
   const { activeOrganization } = useOrganization();
   const { showToast } = useToast();
   const tx = useBilingualText();
@@ -81,6 +81,15 @@ export function AssignmentsManagementPage() {
     await gradeSubmission(gradingSubmission.assignmentId, gradingSubmission.id, { score, feedback });
     showToast(tx("تم رصد الدرجة وإرسال التقييم للطالب", "Grade and feedback submitted"), "success");
     setGradingSubmission(null);
+  };
+
+  const review = async (assignment) => {
+    try {
+      await loadSubmissions(assignment.id);
+      setActiveSubmissionsAssignment(assignment);
+    } catch (error) {
+      showToast(error.message || tx("تعذر تحميل التسليمات", "Could not load submissions"), "error");
+    }
   };
 
   const currentSubmissions = useMemo(() => {
@@ -128,7 +137,7 @@ export function AssignmentsManagementPage() {
                 <span><Users size={15} />{assignment.submissionsCount || 0} {tx("تسليم", "submissions")}</span>
               </div>
               <footer>
-                <Button variant="outline" onClick={() => setActiveSubmissionsAssignment(assignment)}>
+                <Button variant="outline" onClick={() => review(assignment)}>
                   <FileCheck size={16} />
                   {tx("مراجعة التسليمات", "Review Submissions")}
                 </Button>

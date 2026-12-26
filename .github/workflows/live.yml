@@ -90,5 +90,6 @@ jobs:
           node server.js &
           curl -fsS --retry 8 --retry-connrefused "$APP_URL/api/v1/health/ready"
           curl -fsS --retry 8 --retry-connrefused "$AIN_MAIL/readyz"
+          echo
           node scripts/live-acceptance.mjs
           exit "$stage_status"

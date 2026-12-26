@@ -151,6 +151,15 @@ export function LearningProvider({ children }) {
     return submission;
   }, [activeOrganization?.id, commit, data, user]);
 
+  const loadSubmissions = useCallback(async (assignmentId) => {
+    if (shouldUseMockApi()) return;
+    const rows = await learningRepository.getSubmissions(activeOrganization.id, assignmentId);
+    setData(current => ({
+      ...current,
+      submissions: [...current.submissions.filter(item => item.assignmentId !== assignmentId), ...rows]
+    }));
+  }, [activeOrganization?.id]);
+
   const gradeSubmission = useCallback(async (assignmentId, submissionId, payload) => {
     await learningRepository.gradeSubmission(activeOrganization?.id, assignmentId, submissionId, payload);
     const submissions = (data.submissions || []).map((s) => s.id === submissionId ? { ...s, score: payload.score, feedback: payload.feedback, status: "graded", gradedAt: new Date().toISOString() } : s);
@@ -318,6 +327,7 @@ export function LearningProvider({ children }) {
     deleteAssignment,
     submitAssignment,
     gradeSubmission,
+    loadSubmissions,
     createQuiz,
     deleteQuiz,
     getQuizForAttempt,
@@ -336,6 +346,7 @@ export function LearningProvider({ children }) {
     deleteAssignment,
     deleteQuiz,
     gradeSubmission,
+    loadSubmissions,
     getQuizForAttempt,
     loading,
     loadQuizAttempts,

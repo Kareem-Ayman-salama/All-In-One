@@ -345,7 +345,7 @@ Route::prefix('v1')->group(function (): void {
                     Route::delete('/assignments/{assignment}', [AssignmentController::class, 'destroy'])
                         ->middleware('permission:courses.update');
                     Route::get('/assignments/{assignment}/submissions', [AssignmentController::class, 'submissions'])
-                        ->middleware('permission:courses.view');
+                        ->middleware('permission:courses.update');
                     Route::post('/assignments/{assignment}/submissions/{submission}/grade', [AssignmentController::class, 'grade'])
                         ->middleware('permission:courses.update');
 
