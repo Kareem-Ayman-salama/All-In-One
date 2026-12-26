@@ -65,6 +65,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build
           pnpm exec playwright install --with-deps chromium
+      - name: Install isolated staging dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx gettext-base php8.3-fpm php8.3-pgsql php8.3-mbstring php8.3-xml
       - name: Run actual role journeys
         run: |
           set -euo pipefail
@@ -77,6 +81,8 @@ jobs:
           composer install --prefer-dist --no-progress --no-interaction
           php artisan migrate --seed --force
           php artisan db:seed --class='Tests\Live\AcceptanceSeeder' --force
+          stage_status=0
+          (cd .. && bash ops/staging/verify-ci.sh) || stage_status=$?
           php -S 127.0.0.1:18432 -t public public/index.php > "$RUNNER_TEMP/api.log" 2>&1 &
           php artisan queue:work redis --queue=notifications,outbox,default,malware > "$RUNNER_TEMP/worker.log" 2>&1 &
           php artisan schedule:work > "$RUNNER_TEMP/schedule.log" 2>&1 &
@@ -85,3 +91,4 @@ jobs:
           curl -fsS --retry 8 --retry-connrefused "$APP_URL/api/v1/health/ready"
           curl -fsS --retry 8 --retry-connrefused "$AIN_MAIL/readyz"
           node scripts/live-acceptance.mjs
+          exit "$stage_status"

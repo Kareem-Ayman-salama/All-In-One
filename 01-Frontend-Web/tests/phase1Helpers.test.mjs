@@ -111,6 +111,7 @@ test("isTenantNavItemVisible hides academic-only modules for corporate tenants w
   assert.equal(isTenantNavItemVisible("guardians", { isCompany: false, soloInstructor: false }), true);
   assert.equal(isTenantNavItemVisible("guardians", { isCompany: false, soloInstructor: true }), false);
   assert.equal(isTenantNavItemVisible("courses", { isCompany: false, soloInstructor: true }), true);
+  assert.equal(isTenantNavItemVisible("reports", { soloInstructor: true }), true);
 });
 
 test("safeCount prevents fabricated fallback values when room counts are zero or missing", () => {

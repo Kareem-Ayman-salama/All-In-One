@@ -47,7 +47,9 @@ jobs:
         run: flutter pub get
 
       - name: Check formatting
-        run: dart format --set-exit-if-changed lib test
+        run: |
+          dart format --set-exit-if-changed lib test
+          dart format --set-exit-if-changed tool
 
       - name: Generate Dart sources
         run: dart run build_runner build --delete-conflicting-outputs

@@ -136,4 +136,6 @@ jobs:
           if grep -Eq "Tests:.*[0-9]+ warnings?" "$RUNNER_TEMP/laravel-tests.log"; then exit 1; fi
 
       - name: Audit production dependencies
-        run: composer audit --locked --no-dev
+        run: |
+          composer audit --locked --no-dev
+          composer audit --locked

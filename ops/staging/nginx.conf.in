@@ -1,0 +1,27 @@
+server {
+    listen ${AIN_LISTEN} ssl;
+    server_name ${AIN_DOMAIN};
+    ssl_certificate ${AIN_CERT};
+    ssl_certificate_key ${AIN_KEY};
+    ssl_protocols TLSv1.2 TLSv1.3;
+    root ${AIN_ROOT}/current/01-Frontend-Web/dist;
+    client_max_body_size 52m;
+    add_header X-Frame-Options DENY always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; frame-src https://www.youtube.com https://www.youtube-nocookie.com" always;
+
+    location = / { try_files /landing/index.html =404; }
+    location / { try_files $uri /index.html; }
+    location /assets/ { try_files $uri =404; }
+    location ~* (?:^|/)\.|\.php(?:/|$)|^/(?:docs|storage|vendor|internal|ops)(?:/|$) { return 404; }
+    location /api/ {
+        include /etc/nginx/fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME ${AIN_ROOT}/current/02-Backend-API/public/index.php;
+        fastcgi_param HTTPS on;
+        fastcgi_param HTTP_PROXY "";
+        fastcgi_pass unix:${AIN_SOCKET};
+    }
+}

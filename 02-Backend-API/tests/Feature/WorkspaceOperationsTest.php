@@ -360,7 +360,15 @@ class WorkspaceOperationsTest extends TestCase
         );
         $inviteResponse
             ->assertCreated()
-            ->assertJsonPath('data.invitation.status', 'pending');
+            ->assertJsonPath('data.invitation.status', 'pending')
+            ->assertJsonPath('data.invitation.organizationId', $organization->id)
+            ->assertJsonPath('data.invitation.role', 'student');
+
+        $this->getJson("/api/v1/organizations/{$organization->id}/invitations")
+            ->assertOk()
+            ->assertJsonPath('data.0.organizationId', $organization->id)
+            ->assertJsonPath('data.0.role', 'student')
+            ->assertJsonMissingPath('data.0.token');
         $token = $inviteResponse->json('data.token');
         $this->getJson("/api/v1/public/invitations/{$token}")
             ->assertOk()

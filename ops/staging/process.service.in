@@ -1,0 +1,20 @@
+[Unit]
+Description=AIN staging ${AIN_ROLE}
+After=network-online.target
+
+[Service]
+Type=simple
+User=${AIN_USER}
+WorkingDirectory=${AIN_ROOT}/current/02-Backend-API
+ExecStart=${AIN_PHP} artisan ${AIN_COMMAND}
+Restart=always
+RestartSec=5
+TimeoutStopSec=150
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=${AIN_ROOT}/shared/storage ${AIN_ROOT}/current/02-Backend-API/bootstrap/cache
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

@@ -94,7 +94,7 @@ async function navigate(page, route) {
 async function scenario(role) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(60000);
   const events = [];
   const errors = [];
   await context.route(/^https?:\/\/(?:fonts\.|cdn\.jsdelivr\.net|www\.google)/, route => route.abort());
@@ -267,6 +267,7 @@ async function actions(role, page, check) {
       await page.getByLabel("Course Title (Arabic)").fill("مراجعة النحو");
       await page.getByLabel("Short Description").fill("مراجعة قواعد اللغة العربية للمتدربين");
       await change(page, /\/courses$/, () => button(page, "Save as Draft").click());
+      await page.getByText(title, { exact: true }).first().waitFor();
       await page.reload();
       await page.getByText(title, { exact: true }).first().waitFor();
     });

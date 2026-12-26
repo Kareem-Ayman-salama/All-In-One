@@ -414,7 +414,12 @@ async function runE2ETests() {
       await page.locator('#trial-modal textarea[name="content"]').fill("كورس برمجة ومذكرات");
       const [lead] = await Promise.all([
         page.waitForRequest(request => request.url().endsWith("/public/trial-leads") && request.method() === "POST"),
-        page.locator('#trial-modal form.lead-form [type="submit"]').click()
+        page.locator("#trial-modal form.lead-form").evaluate((form) => {
+          if (!form.checkValidity()) {
+            throw new Error("Invalid trial fields: " + [...form.querySelectorAll(":invalid")].map(input => input.name));
+          }
+          form.requestSubmit();
+        })
       ]);
       const payload = lead.postDataJSON();
       assert(payload.name === "محمد فوزي" && payload.organization === "أكاديمية المركز",
