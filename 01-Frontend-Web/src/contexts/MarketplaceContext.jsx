@@ -28,7 +28,7 @@ function loadMockData() {
 
 export function MarketplaceProvider({ children }) {
   const { user } = useAuth();
-  const { activeOrganization } = useOrganization();
+  const { activeOrganization, activeMembership } = useOrganization();
   const mock = shouldUseMockApi();
   const [data, setData] = useState(mock ? loadMockData : EMPTY);
   const [loading, setLoading] = useState(!mock);
@@ -43,6 +43,7 @@ export function MarketplaceProvider({ children }) {
     try {
       const result = await marketplaceRepository.load({
         organizationId: activeOrganization?.id,
+        membership: activeMembership,
         platformAdmin: user?.role === "super-admin",
         authenticated: Boolean(user)
       });
@@ -56,7 +57,7 @@ export function MarketplaceProvider({ children }) {
     } finally {
       if (requestId === requestSequence.current) setLoading(false);
     }
-  }, [activeOrganization?.id, mock, user]);
+  }, [activeOrganization?.id, activeMembership, mock, user]);
 
   useEffect(() => {
     if (!mock) reload();

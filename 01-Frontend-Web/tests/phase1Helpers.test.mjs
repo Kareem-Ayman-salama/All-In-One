@@ -1,3 +1,4 @@
+import { canRead } from "../src/domain/workspaceReads.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -127,4 +128,15 @@ test("API_ERROR_CATALOG includes bilingual retryable TIMEOUT error mapping", () 
   assert.equal(isRetryableApiError({ code: "TIMEOUT" }), true);
   assert.match(getApiErrorMessage({ code: "TIMEOUT" }, "en"), /timed out|took too long/i);
   assert.match(getApiErrorMessage({ code: "TIMEOUT" }, "ar"), /استغرق الطلب/);
+});
+
+test("workspace reads require both the plan module and the active membership permission", () => {
+  const guardian = { modules: ["rooms", "calendar"], permissions: ["events.view"] };
+  const teacher = { modules: ["courses", "analytics"], permissions: ["courses.view"] };
+  assert.equal(canRead(guardian, "rooms"), false);
+  assert.equal(canRead(guardian, "events"), true);
+  assert.equal(canRead(teacher, "quizzes"), true);
+  assert.equal(canRead(teacher, "analytics"), false);
+  assert.equal(canRead({ ...teacher, modules: [] }, "courses"), false);
+  assert.equal(canRead(null, "courses"), false);
 });

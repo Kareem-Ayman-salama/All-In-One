@@ -1,3 +1,5 @@
+import { canRead } from "./domain/workspaceReads";
+import { shouldUseMockApi } from "./services/httpClient";
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Loading } from "./components/Loading";
@@ -129,7 +131,7 @@ function normalizeCalendarEvent(event) {
 
 function DataGate({ app }) {
   const { user } = useAuth();
-  const { loading: organizationLoading, activeOrganization, memberships } = useOrganization();
+  const { loading: organizationLoading, activeOrganization, activeMembership, memberships } = useOrganization();
   const { direction, language } = useLanguage();
   const bt = useBilingualText();
   const [data, setData] = useState(null);
@@ -155,16 +157,17 @@ function DataGate({ app }) {
           return;
         }
 
+        const allowed = (resource, membership = activeMembership) => shouldUseMockApi() || canRead(membership, resource);
         const learningMemberships = memberships.filter((membership) => isLearningMembership(membership.role));
         if (app === "endUser" && learningMemberships.length > 1) {
           const [workspaces, personalReminders] = await Promise.all([
             Promise.all(learningMemberships.map(async (membership) => {
             const organizationId = membership.organizationId;
             const [rooms, files, notifications, events] = await Promise.all([
-              api.getRooms(organizationId),
-              api.getFiles(organizationId),
+              allowed("rooms", membership) ? api.getRooms(organizationId) : [],
+              allowed("content", membership) ? api.getFiles(organizationId) : [],
               api.getNotifications(organizationId),
-              api.getEvents(organizationId)
+              allowed("events", membership) ? api.getEvents(organizationId) : []
             ]);
             const organizationName = membership.organization?.nameAr || membership.organization?.name;
             const decorate = (items) => items.map((item) => ({
@@ -201,16 +204,16 @@ function DataGate({ app }) {
         }
 
         const common = [
-          api.getRooms(organizationId),
-          api.getFiles(organizationId),
+          allowed("rooms") ? api.getRooms(organizationId) : [],
+          allowed("content") ? api.getFiles(organizationId) : [],
           api.getNotifications(organizationId),
-          api.getEvents(organizationId)
+          allowed("events") ? api.getEvents(organizationId) : []
         ];
         if (app === "tenant") {
           const [rooms, files, notifications, events, members, tenantAnalytics] = await Promise.all([
             ...common,
-            api.getMembers(organizationId),
-            api.getAnalytics("tenant", organizationId)
+            allowed("members") ? api.getMembers(organizationId) : [],
+            allowed("analytics") ? api.getAnalytics("tenant", organizationId) : []
           ]);
           if (mounted) setData({
             rooms, files, members, notifications,
@@ -239,7 +242,7 @@ function DataGate({ app }) {
     return () => {
       mounted = false;
     };
-  }, [activeOrganization?.id, app, memberships, organizationLoading, retryCount]);
+  }, [activeOrganization?.id, activeMembership, app, memberships, organizationLoading, retryCount]);
 
   const appData = useMemo(() => {
     if (!data) return null;

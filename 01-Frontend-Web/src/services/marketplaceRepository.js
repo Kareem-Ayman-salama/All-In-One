@@ -1,3 +1,4 @@
+import { canRead } from "../domain/workspaceReads";
 import { httpClient } from "./httpClient";
 
 const COURSE_COVER_FALLBACKS = {
@@ -228,7 +229,7 @@ export const marketplaceRepository = {
     return normalizeCourse(await httpClient(`/public/courses/${encodeURIComponent(identifier)}`));
   },
 
-  async load({ organizationId, platformAdmin, authenticated }) {
+  async load({ organizationId, membership, platformAdmin, authenticated }) {
     const [publicCourses, publicAcademies, categories] = await Promise.all([
       safeRequest("/public/courses?perPage=48"),
       safeRequest("/public/academies?perPage=48"),
@@ -237,14 +238,17 @@ export const marketplaceRepository = {
 
     let tenant = {};
     if (organizationId) {
+      const request = (resource, query = "?perPage=100") => canRead(membership, resource)
+        ? safeRequest(`/organizations/${organizationId}/${resource}${query}`)
+        : [];
       const [academy, instructors, courses, batches, bookings, promotions, invitations] = await Promise.all([
-        safeRequest(`/organizations/${organizationId}/academy-profile`),
-        safeRequest(`/organizations/${organizationId}/instructors?perPage=100`),
-        safeRequest(`/organizations/${organizationId}/courses?perPage=100`),
-        safeRequest(`/organizations/${organizationId}/batches?perPage=100`),
-        safeRequest(`/organizations/${organizationId}/bookings?perPage=100`),
-        safeRequest(`/organizations/${organizationId}/promotions?perPage=100`),
-        safeRequest(`/organizations/${organizationId}/invitations?perPage=100`)
+        request("academy-profile", ""),
+        request("instructors"),
+        request("courses"),
+        request("batches"),
+        request("bookings"),
+        request("promotions"),
+        request("invitations")
       ]);
       tenant = { academy, instructors, courses, batches, bookings, promotions, invitations };
     }

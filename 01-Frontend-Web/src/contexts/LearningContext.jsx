@@ -41,7 +41,7 @@ export function LearningProvider({ children }) {
       ? learningMemberships
       : memberships.filter((item) => item.organizationId === activeOrganization.id);
     Promise.all(organizationMemberships.map(async (membership) => {
-      const result = await learningRepository.loadWorkspace(membership.organizationId);
+      const result = await learningRepository.loadWorkspace(membership.organizationId, membership);
       const organizationName = membership.organization?.nameAr || membership.organization?.name;
       return Object.fromEntries(Object.entries({ ...EMPTY, ...result }).map(([key, items]) => [
         key,

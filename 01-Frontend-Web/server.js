@@ -100,6 +100,6 @@ http
       });
     });
   })
-  .listen(port, () => {
+  .listen(port, process.env.HOST, () => {
     console.log(`AIOFRONT React server is running on ${port}`);
   });

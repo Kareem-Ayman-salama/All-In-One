@@ -10,9 +10,6 @@ dist/
 02-Backend-API/vendor/
 02-Backend-API/storage/*.key
 02-Backend-API/storage/logs/*.log
-02-Backend-API/storage/framework/cache/*
-02-Backend-API/storage/framework/sessions/*
-02-Backend-API/storage/framework/views/*
 02-Backend-API/.phpunit.result.cache
 
 # Mobile

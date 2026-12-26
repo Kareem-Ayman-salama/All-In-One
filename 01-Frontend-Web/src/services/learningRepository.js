@@ -1,3 +1,4 @@
+import { canRead } from "../domain/workspaceReads";
 import { learningSeed } from "../data/learningData";
 import { httpClient, shouldUseMockApi } from "./httpClient";
 
@@ -39,9 +40,9 @@ function seedForOrganization(organizationId) {
 }
 
 export const learningRepository = {
-  async loadWorkspace(organizationId) {
+  async loadWorkspace(organizationId, membership) {
     if (!shouldUseMockApi()) {
-      const request = (resource) => httpClient(`/organizations/${organizationId}/${resource}?perPage=100`)
+      const request = (resource) => !canRead(membership, resource) ? [] : httpClient(`/organizations/${organizationId}/${resource}?perPage=100`)
         .catch((error) => {
           if ([403, 404].includes(error.status) || error.code === "MODULE_DISABLED") return [];
           throw error;
