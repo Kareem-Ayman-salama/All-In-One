@@ -412,7 +412,13 @@ async function runE2ETests() {
       await page.locator('#trial-modal select[name="type"]').selectOption({ index: 1 });
       await page.locator('#trial-modal select[name="students"]').selectOption({ index: 1 });
       await page.locator('#trial-modal textarea[name="content"]').fill("كورس برمجة ومذكرات");
-      await page.locator("#trial-modal form.lead-form").evaluate((form) => form.requestSubmit());
+      const [lead] = await Promise.all([
+        page.waitForRequest(request => request.url().endsWith("/public/trial-leads") && request.method() === "POST"),
+        page.locator('#trial-modal form.lead-form [type="submit"]').click()
+      ]);
+      const payload = lead.postDataJSON();
+      assert(payload.name === "محمد فوزي" && payload.organization === "أكاديمية المركز",
+        "Trial form submits the entered Arabic fields");
       await page.waitForFunction(() => Boolean(window.__capturedWhatsAppUrl), null, { timeout: 5000 });
 
       const whatsAppMessage = await page.evaluate(() => {

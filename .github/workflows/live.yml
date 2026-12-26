@@ -1,0 +1,87 @@
+name: AIN live acceptance
+on:
+  pull_request:
+  push:
+    branches: ["fix/phase-1-3-runtime-and-live-acceptance"]
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      APP_ENV: acceptance
+      APP_DEBUG: "false"
+      APP_URL: http://127.0.0.1:18432
+      FRONTEND_URL: http://127.0.0.1:18431
+      HOST: 127.0.0.1
+      PORT: "18431"
+      CORS_ALLOWED_ORIGINS: http://127.0.0.1:18431
+      VITE_API_BASE_URL: http://127.0.0.1:18432/api/v1
+      VITE_USE_MOCK_API: "false"
+      VITE_SHOW_DEMO_ACCOUNTS: "false"
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: ain_acceptance
+      DB_USERNAME: ain
+      CACHE_STORE: redis
+      REDIS_CLIENT: predis
+      REDIS_REQUIRED: "true"
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      MAIL_MAILER: smtp
+      MAIL_HOST: 127.0.0.1
+      MAIL_PORT: "1025"
+      MAIL_FROM_ADDRESS: acceptance@ain.test
+      FILESYSTEM_DISK: local
+      MALWARE_SCANNER_DRIVER: heuristic
+      AIN_MAIL: http://127.0.0.1:8025
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22.13"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, pdo_pgsql
+          coverage: none
+      - name: Prepare disposable services
+        run: |
+          export POSTGRES_DB="$DB_DATABASE" POSTGRES_USER="$DB_USERNAME"
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          echo "DB_PASSWORD=$POSTGRES_PASSWORD" >> "$GITHUB_ENV"
+          docker run -d --name database -p 127.0.0.1:5432:5432 -e POSTGRES_DB -e POSTGRES_PASSWORD -e POSTGRES_USER postgres:17-alpine
+          docker run -d -p 127.0.0.1:6379:6379 redis:7-alpine
+          docker run -d -p 127.0.0.1:8025:8025 -p 127.0.0.1:1025:1025 axllent/mailpit:v1.35.1
+      - name: Build production web client
+        working-directory: 01-Frontend-Web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          pnpm exec playwright install --with-deps chromium
+      - name: Run actual role journeys
+        run: |
+          set -euo pipefail
+          export AIN_WEB="$FRONTEND_URL" AIN_API="$APP_URL" AIN_EVIDENCE="$RUNNER_TEMP/private"
+          export AIN_LIVE_PASSWORD="Aa1!$(openssl rand -hex 24)"
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          echo "::add-mask::$AIN_LIVE_PASSWORD"
+          echo "::add-mask::$APP_KEY"
+          cd 02-Backend-API
+          composer install --prefer-dist --no-progress --no-interaction
+          php artisan migrate --seed --force
+          php artisan db:seed --class='Tests\Live\AcceptanceSeeder' --force
+          php -S 127.0.0.1:18432 -t public public/index.php > "$RUNNER_TEMP/api.log" 2>&1 &
+          php artisan queue:work redis --queue=notifications,outbox,default,malware > "$RUNNER_TEMP/worker.log" 2>&1 &
+          php artisan schedule:work > "$RUNNER_TEMP/schedule.log" 2>&1 &
+          cd ../01-Frontend-Web
+          node server.js &
+          curl -fsS --retry 8 --retry-connrefused "$APP_URL/api/v1/health/ready"
+          curl -fsS --retry 8 --retry-connrefused "$AIN_MAIL/readyz"
+          node scripts/live-acceptance.mjs

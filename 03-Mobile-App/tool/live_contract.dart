@@ -9,12 +9,14 @@ Future<void> main() async {
   if (base.host != '127.0.0.1' || base.path != '/api/v1') {
     throw ArgumentError('Set AIN_API_BASE_URL to the local acceptance API.');
   }
-  final client = Dio(BaseOptions(
-    baseUrl: base.toString(),
-    headers: {'Accept': 'application/json', 'X-AIN-Client': 'flutter'},
-    connectTimeout: const Duration(seconds: 4),
-    receiveTimeout: const Duration(seconds: 6),
-  ));
+  final client = Dio(
+    BaseOptions(
+      baseUrl: base.toString(),
+      headers: {'Accept': 'application/json', 'X-AIN-Client': 'flutter'},
+      connectTimeout: const Duration(seconds: 4),
+      receiveTimeout: const Duration(seconds: 6),
+    ),
+  );
   try {
     final health = await client.get<Object?>('/health/ready');
     final ready = ApiEnvelope.fromJson(
