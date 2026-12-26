@@ -212,6 +212,7 @@ async function scenario(role) {
       await page.waitForURL("**/login**");
       await login(page, account);
       if (role === "teacher" || role === "student") {
+        await page.waitForLoadState("networkidle");
         await page.locator(".stitch-profile").click();
         await page.locator(".account-logout").click();
         await page.waitForURL("**/login**");
@@ -323,6 +324,15 @@ async function actions(role, page, check) {
     await page.getByText(fields.title, { exact: true }).first().waitFor();
   };
   if (role === "owner") {
+    await check("family", async () => {
+      await tenant("guardians");
+      await button(page, "Link Guardian").click();
+      await form.locator("input[name=guardianEmail]").fill("guardian@ain.test");
+      await form.locator("select[name=studentId]").selectOption({ label: "QA Student" });
+      await change(page, /\/guardians$/, () => button(page, "Confirm Link").click());
+      await page.reload();
+      await page.locator(".guardian-list").getByText("guardian@ain.test").waitFor();
+    });
     await check("cohort", async () => {
       await tenant("batches");
       await button(page, "New Cohort").click();
@@ -399,6 +409,8 @@ async function actions(role, page, check) {
       await page.reload();
       await review();
       await button(page, "Edit Grade").waitFor();
+      await page.keyboard.press("Escape");
+      await page.locator(".modal-backdrop").waitFor({ state: "hidden" });
     });
   }
   if (role === "learner") {
@@ -450,6 +462,24 @@ async function actions(role, page, check) {
       await select.selectOption({ value: await course.getAttribute("value") });
       await lesson.getByText("Published").waitFor();
     });
+  }
+  if (role === "guardian") {
+    await check("linked-student", async () => {
+      await navigate(page, "/end-user/guardianAttendance");
+      await page.locator("main option").filter({ hasText: "QA Student" }).waitFor({ state: "attached" });
+      await button(page, "Attendance Record").click();
+    });
+    await check("grades", async () => {
+      await button(page, "Assignments & Grades").click();
+      await page.getByText(/93(?:\.00)? \/ 100/).first().waitFor();
+      await button(page, "Interactive Quiz Results").click();
+      await page.getByText(/100%/).first().waitFor();
+    });
+  }
+  if (role === "super") {
+    for (const view of ["subscriptions", "academies", "courseApprovals", "activity"]) {
+      await check(view, () => navigate(page, "/super-admin/" + view));
+    }
   }
   const views = {
     owner: ["reports"], teacher: ["curriculum", "assignments", "quizzes", "reports"],

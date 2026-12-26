@@ -91,7 +91,9 @@ jobs:
           curl -fsS --retry 8 --retry-connrefused "$APP_URL/api/v1/health/ready"
           curl -fsS --retry 8 --retry-connrefused "$AIN_MAIL/readyz"
           echo
-          node scripts/live-acceptance.mjs
+          browser_status=0
+          node scripts/live-acceptance.mjs || browser_status=$?
           docker exec -i database psql -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" < ../ops/staging/verify-writes.sql
           echo "Browser database assertions passed"
+          if (( browser_status )); then exit "$browser_status"; fi
           exit "$stage_status"
