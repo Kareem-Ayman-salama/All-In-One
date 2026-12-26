@@ -46,7 +46,7 @@ const nav = [
   { id: "bookings", label: "Book a teacher", icon: "bookings", path: "/end-user/bookings", roles: ["student"] },
   { id: "meetings", label: "Live Meetings", icon: "meetings", path: "/end-user/meetings" },
   { id: "announcements", label: "Announcements", icon: "announcements", path: "/end-user/announcements", module: "announcements" },
-  { id: "tasks", label: "Tasks", icon: "tasks", path: "/end-user/tasks", module: "tasks" },
+  { id: "tasks", label: "Tasks", icon: "tasks", path: "/end-user/tasks", module: "calendar" },
   { id: "files", label: "Protected Files", icon: "files", path: "/end-user/files" },
   { id: "notifications", label: "Notifications", icon: "notifications", path: "/end-user/notifications" }
 ];

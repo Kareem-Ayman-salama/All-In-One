@@ -92,4 +92,6 @@ jobs:
           curl -fsS --retry 8 --retry-connrefused "$AIN_MAIL/readyz"
           echo
           node scripts/live-acceptance.mjs
+          docker exec -i database psql -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" < ../ops/staging/verify-writes.sql
+          echo "Browser database assertions passed"
           exit "$stage_status"

@@ -91,8 +91,11 @@ async function navigate(page, route) {
   await shell(page);
 }
 
+const devices = new Map();
 async function scenario(role) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const account = ({ grader: "teacher", learner: "student" })[role] || role;
+  const context = devices.get(account) || await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  devices.delete(account);
   const page = await context.newPage();
   page.setDefaultTimeout(process.env.CI ? 15000 : 90000);
   const events = [];
@@ -126,7 +129,7 @@ async function scenario(role) {
     await page.screenshot({ path: file(row.screenshot), mask: [page.locator('input[type=password],input[autocomplete=one-time-code]')] });
     rows.push(row);
     fs.writeFileSync(file("live.json"), JSON.stringify(rows, null, 2));
-    console.log(id, row.status, row.path, row.reason || "", row.api.filter(e => e[2] >= 400).map(e => [e[1].split("/").at(-1), e[2]]));
+    console.log(id, row.status, row.path, row.durationMs + "ms", row.reason || "", row.api.filter(e => e[2] >= 400).map(e => [e[1].split("/").at(-1), e[2]]));
     return row.status === "pass";
   }
 
@@ -191,7 +194,7 @@ async function scenario(role) {
       }
       return;
     }
-    const account = ({ grader: "teacher", learner: "student" })[role] || role;
+
     if (!await check("login", () => login(page, account))) return;
     await trace();
     await check("refresh", async () => {
@@ -208,10 +211,17 @@ async function scenario(role) {
       await page.locator(".account-logout").click();
       await page.waitForURL("**/login**");
       await login(page, account);
+      if (role === "teacher" || role === "student") {
+        await page.locator(".stitch-profile").click();
+        await page.locator(".account-logout").click();
+        await page.waitForURL("**/login**");
+        devices.set(account, context);
+      }
     });
   } finally {
     if (recording) await context.tracing.stop({ path: file(role + ".zip") });
-    await context.close();
+    if (devices.has(account)) await page.close();
+    else await context.close();
   }
 }
 
@@ -324,6 +334,20 @@ async function actions(role, page, check) {
     });
   }
   if (role === "teacher") {
+    await check("session", async () => {
+      await tenant("meetings");
+      await button(page, "Schedule session").click();
+      const schedule = page.locator("#meeting-schedule-form");
+      const title = "Syntax seminar " + run;
+      await schedule.locator("input").first().fill(title);
+      await schedule.locator("input[type=datetime-local]").first().fill(date(1) + "T10:00");
+      await schedule.locator("input[type=datetime-local]").last().fill(date(1) + "T11:00");
+      await schedule.locator("select").selectOption("custom");
+      await schedule.locator("input[type=url]").fill("https://classroom.ain.test/meeting/" + run);
+      await change(page, /\/meetings\/schedule$/, () => page.locator('[form="meeting-schedule-form"]').click());
+      await page.reload();
+      await page.getByText(title, { exact: true }).first().waitFor();
+    });
     await check("homework", async () => {
       await tenant("assignments");
       await button(page, "Create Assignment").click();
@@ -371,7 +395,7 @@ async function actions(role, page, check) {
       await button(page, "Grade").click();
       await page.locator("input[name=score]").fill("93");
       const graded = await change(page, /\/grade$/, () => button(page, "Submit Grade").click());
-      assert.equal(graded.score, 93);
+      assert.equal(Number(graded.score), 93);
       await page.reload();
       await review();
       await button(page, "Edit Grade").waitFor();
@@ -387,11 +411,13 @@ async function actions(role, page, check) {
     await check("task", async () => {
       await tenant("tasks");
       await button(page, "New task").click();
+      await form.locator("select[name=assignee]").selectOption({ label: "QA Employee (employee@ain.test)" });
       await save(/\/tasks$/, {
-        title: "Prepare briefing " + run, titleAr: "إعداد العرض", assignee: "QA Employee",
+        title: "Prepare briefing " + run, titleAr: "إعداد العرض",
         dueDate: date(4), scope: "QA Planning " + run
       });
     });
+    await check("assignee", () => page.locator(".task-card").filter({ hasText: "Prepare briefing " + run }).getByText("QA Employee").waitFor());
     await check("announcement", async () => {
       await tenant("announcements");
       await button(page, "New announcement").click();

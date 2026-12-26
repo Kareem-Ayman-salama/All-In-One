@@ -12,6 +12,7 @@ on:
       - "02-Backend-API/app/Http/Resources/**"
       - "01-Frontend-Web/docs/mobile-openapi.json"
       - ".github/workflows/mobile-ci.yml"
+      - ".github/workflows/live.yml"
 
 permissions:
   contents: read

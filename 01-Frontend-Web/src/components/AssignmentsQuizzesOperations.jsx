@@ -805,7 +805,7 @@ export function StudentAssignmentsWorkspaceTab({ roomId, courseId }) {
                     <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "6px" }}>
                       <Badge tone={userSub?.status === "graded" ? "success" : userSub ? "warning" : "primary"}>
                         {userSub?.status === "graded"
-                          ? `${tx("تم التصحيح والاعتماد 🌟", "Graded & Approved 🌟")}: ${userSub.score}/${assignment.maxScore}`
+                          ? `${tx("تم التصحيح والاعتماد 🌟", "Graded & Approved 🌟")}: ${Number(userSub.score)}/${assignment.maxScore}`
                           : userSub
                             ? tx("تم التسليم — بانتظار تصحيح المعلم ⏳", "Submitted — Awaiting Review ⏳")
                             : tx("مطلوب تسليمه 📝", "Pending Submission 📝")}

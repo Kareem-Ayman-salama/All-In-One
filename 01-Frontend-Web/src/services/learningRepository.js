@@ -78,7 +78,7 @@ export const learningRepository = {
         tasks: camelize(tasks).map((task) => ({
           ...task,
           dueDate: (task.dueAt || "").slice(0, 10),
-          scope: task.room?.name || "",
+          scope: task.room?.name || task.description?.replace(/^Scope: /, "") || "",
           assignee: task.assignee?.name || "",
           progress: Number(task.progress || 0)
         }))
@@ -104,6 +104,7 @@ export const learningRepository = {
       body: JSON.stringify({
         title: payload.title,
         titleAr: payload.titleAr,
+        assignedTo: payload.assignedTo,
         description: payload.scope ? `Scope: ${payload.scope}` : null,
         dueAt: payload.dueDate ? `${payload.dueDate}T23:59:00` : null,
         priority: payload.priority,

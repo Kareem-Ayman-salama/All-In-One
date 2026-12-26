@@ -1,3 +1,5 @@
+import { getOrCreateInstallationId, clearInstallationId } from "../src/services/devicePolicy.js";
+import { readFileSync } from "node:fs";
 import { canRead } from "../src/domain/workspaceReads.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -140,4 +142,22 @@ test("workspace reads require both the plan module and the active membership per
   assert.equal(canRead(teacher, "analytics"), false);
   assert.equal(canRead({ ...teacher, modules: [] }, "courses"), false);
   assert.equal(canRead(null, "courses"), false);
+});
+
+test("SEC-05 uses a resettable installation ID without canvas or hardware probes", () => {
+  const storage = new Map();
+  const browser = {
+    getItem: key => storage.get(key),
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: key => storage.delete(key)
+  };
+  const first = getOrCreateInstallationId(browser);
+  assert.ok(first);
+  assert.equal(getOrCreateInstallationId(browser), first);
+  clearInstallationId(browser);
+  assert.notEqual(getOrCreateInstallationId(browser), first);
+  for (const file of ["components/SecureContentProtectionWrapper.jsx", "services/devicePolicy.js"]) {
+    const source = readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /toDataURL|hardwareConcurrency|deviceMemory|getImageData/);
+  }
 });

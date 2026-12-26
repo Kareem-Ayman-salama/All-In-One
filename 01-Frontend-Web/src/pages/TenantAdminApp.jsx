@@ -112,10 +112,10 @@ const nav = [
   { id: "rooms", label: "Rooms", icon: "rooms", path: "/tenant-admin/rooms", group: "operations" },
   { id: "attendance", label: "Attendance", icon: "attendance", path: "/tenant-admin/attendance", module: "attendance", group: "operations" },
   { id: "calendar", label: "Calendar", icon: "calendar", path: "/tenant-admin/calendar", group: "operations" },
-  { id: "meetings", label: "Live Meetings", icon: "meetings", path: "/tenant-admin/meetings", module: "meetings", group: "operations" },
+  { id: "meetings", label: "Live Meetings", icon: "meetings", path: "/tenant-admin/meetings", module: "live_sessions", group: "operations" },
   { id: "messages", label: "Internal chat", icon: "messages", path: "/tenant-admin/messages", group: "operations" },
   { id: "announcements", label: "Announcements", icon: "announcements", path: "/tenant-admin/announcements", module: "announcements", group: "operations" },
-  { id: "tasks", label: "Tasks", icon: "tasks", path: "/tenant-admin/tasks", module: "tasks", group: "operations" },
+  { id: "tasks", label: "Tasks", icon: "tasks", path: "/tenant-admin/tasks", module: "calendar", group: "operations" },
 
   // 6. التقارير والإعدادات / Reports & Settings
   { id: "reports", label: "Reports & exports", icon: "reports", path: "/tenant-admin/reports", module: "bookings", group: "reports_settings" },
