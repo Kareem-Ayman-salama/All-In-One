@@ -1,4 +1,4 @@
-import { httpClient, shouldUseMockApi } from "./httpClient";
+import { httpClient, resetSessionRefresh, shouldUseMockApi } from "./httpClient";
 import { buildDeviceLoginPayload } from "./devicePolicy";
 
 const storageKey = "aiofront_user";
@@ -337,6 +337,7 @@ function replacePersistedUser(user) {
 }
 
 function clearSession() {
+  resetSessionRefresh();
   window.localStorage.removeItem(storageKey);
   window.localStorage.removeItem(tokenKey);
   window.sessionStorage.removeItem(storageKey);

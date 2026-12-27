@@ -6,7 +6,10 @@ BEGIN
         RAISE EXCEPTION 'Unexpected acceptance target';
     END IF;
     IF (SELECT count(*) FROM organizations) <> 5 OR
-       (SELECT count(*) FROM workspace_invitations) <> 2 OR
+       (SELECT count(*) FROM workspace_invitations) <> 3 OR
+       NOT EXISTS (SELECT FROM workspace_invitations WHERE email LIKE 'director-%@ain.test') OR
+       NOT EXISTS (SELECT FROM workspace_invitations WHERE email LIKE 'instructor-%@ain.test') OR
+       NOT EXISTS (SELECT FROM workspace_invitations WHERE email LIKE 'colleague-%@ain.test') OR
        (SELECT count(*) FROM courses WHERE title LIKE 'Grammar review %' AND status = 'draft') <> 2 OR
        NOT EXISTS (SELECT FROM course_batches WHERE title LIKE 'Evening group %') OR
        NOT EXISTS (SELECT FROM learning_sessions WHERE title LIKE 'Syntax seminar %') OR

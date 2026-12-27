@@ -1,3 +1,4 @@
+import { createSessionRefresh } from "../src/services/sessionRefresh.js";
 import { getOrCreateInstallationId, clearInstallationId } from "../src/services/devicePolicy.js";
 import { readFileSync } from "node:fs";
 import { canRead } from "../src/domain/workspaceReads.js";
@@ -160,4 +161,37 @@ test("SEC-05 uses a resettable installation ID without canvas or hardware probes
     const source = readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
     assert.doesNotMatch(source, /toDataURL|hardwareConcurrency|deviceMemory|getImageData/);
   }
+});
+
+test("Concurrent 401s rotate once and sign-out invalidates pending retries", async () => {
+  let rotations = 0;
+  let accepted = 0;
+  let expired = 0;
+  let release;
+  const refresh = createSessionRefresh(
+    () => new Promise(resolve => { rotations += 1; release = resolve; }),
+    () => { accepted += 1; },
+    () => { expired += 1; }
+  );
+  const snapshot = refresh.snapshot();
+  const requests = Array.from({ length: 8 }, () => refresh.retry(snapshot));
+  await Promise.resolve();
+  assert.equal(rotations, 1);
+  release({ accessToken: "rotated" });
+  assert.deepEqual(await Promise.all(requests), Array(8).fill(true));
+  assert.equal(await refresh.retry(snapshot), true);
+  assert.equal(rotations, 1);
+  const pending = refresh.retry(refresh.snapshot());
+  await Promise.resolve();
+  refresh.reset();
+  release({ accessToken: "outdated" });
+  assert.equal(await pending, false);
+  assert.equal(await refresh.retry(snapshot), false);
+  assert.equal(accepted, 1);
+  assert.equal(expired, 0);
+  const failed = refresh.retry(refresh.snapshot());
+  await Promise.resolve();
+  release(null);
+  assert.equal(await failed, false);
+  assert.equal(expired, 1);
 });

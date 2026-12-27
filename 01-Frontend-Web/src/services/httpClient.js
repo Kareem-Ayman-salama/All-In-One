@@ -1,3 +1,5 @@
+import { createSessionRefresh } from "./sessionRefresh";
+
 const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 const API_BASE_URL = configuredBaseUrl.replace(/\/+$/, "");
 const MOCK_API_REQUESTED = import.meta.env.VITE_USE_MOCK_API === "true";
@@ -22,6 +24,7 @@ export async function downloadFile(path, fallbackName = "aio-export") {
 }
 
 async function request(path, options, retried) {
+  const snapshot = refresh.snapshot();
   const token = readToken();
   const isFormData = options.body instanceof FormData;
   const response = await fetchApi(path, {
@@ -36,8 +39,8 @@ async function request(path, options, retried) {
   });
 
   if (response.status === 401 && !retried && canRefresh(path)) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) return request(path, options, true);
+    const refreshed = await refresh.retry(snapshot);
+    if (refreshed && refresh.isCurrent(snapshot)) return request(path, options, true);
   }
 
   const payload = await parseResponse(response);
@@ -47,41 +50,26 @@ async function request(path, options, retried) {
 }
 
 const DEFAULT_TIMEOUT_MS = 30000;
-let inFlightRefreshPromise = null;
+const refresh = createSessionRefresh(async () => {
+  const response = await fetchApi("/auth/refresh", {
+    method: "POST",
+    credentials: "include",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: "{}"
+  });
+  const payload = await parseResponse(response);
+  return response.ok ? payload?.data : null;
+}, data => {
+  replaceToken(data.accessToken);
+  if (data.user) replaceUser(data.user);
+}, announceSessionExpired);
 
-async function refreshAccessToken() {
-  if (inFlightRefreshPromise) {
-    return inFlightRefreshPromise;
-  }
-
-  inFlightRefreshPromise = (async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
-        method: "POST",
-        credentials: "include",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: "{}"
-      });
-      const payload = await parseResponse(response);
-      if (!response.ok || !payload?.data?.accessToken) {
-        announceSessionExpired();
-        return false;
-      }
-      replaceToken(payload.data.accessToken);
-      if (payload.data.user) replaceUser(payload.data.user);
-      return true;
-    } catch {
-      announceSessionExpired();
-      return false;
-    } finally {
-      inFlightRefreshPromise = null;
-    }
-  })();
-
-  return inFlightRefreshPromise;
+export function resetSessionRefresh() {
+  refresh.reset();
 }
 
 async function requestDownload(path, fallbackName, retried) {
+  const snapshot = refresh.snapshot();
   const token = readToken();
   const response = await fetchApi(path, {
     credentials: "include",
@@ -92,8 +80,8 @@ async function requestDownload(path, fallbackName, retried) {
   });
 
   if (response.status === 401 && !retried && canRefresh(path)) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) return requestDownload(path, fallbackName, true);
+    const refreshed = await refresh.retry(snapshot);
+    if (refreshed && refresh.isCurrent(snapshot)) return requestDownload(path, fallbackName, true);
   }
   if (!response.ok) {
     const payload = await parseResponse(response);
@@ -183,6 +171,7 @@ function canRefresh(path) {
   return !path.startsWith("/auth/login")
     && !path.startsWith("/auth/register")
     && !path.startsWith("/auth/refresh")
+    && !path.startsWith("/auth/logout")
     && !path.startsWith("/auth/verify-email")
     && !path.startsWith("/auth/forgot-password")
     && !path.startsWith("/auth/reset-password");
