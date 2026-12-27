@@ -1,8 +1,7 @@
 name: AIN live acceptance
 on:
   pull_request:
-  push:
-    branches: ["fix/phase-1-3-runtime-and-live-acceptance"]
+  workflow_dispatch:
 permissions:
   contents: read
 
