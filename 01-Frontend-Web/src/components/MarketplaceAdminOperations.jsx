@@ -49,9 +49,12 @@ export function AcademyProfileSettingsPage() {
   const { language } = useLanguage();
   const isArabic = language === "ar";
   const { activeOrganization } = useOrganization();
-  const { academies, add, update } = useMarketplace();
+  const { academies, add, update, loading, error } = useMarketplace();
   const { showToast } = useToast();
   const academy = academies.find((item) => item.organizationId === activeOrganization?.id);
+
+  if (loading) return <p role="status">{isArabic ? "جارٍ تحميل الملف..." : "Loading profile..."}</p>;
+  if (error) return <p role="alert">{isArabic ? "تعذر تحميل الملف" : "Could not load the academy profile"}</p>;
 
   const submit = async (event) => {
     event.preventDefault();

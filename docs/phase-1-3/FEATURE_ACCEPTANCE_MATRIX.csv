@@ -1,0 +1,46 @@
+Area,Scenario,State,Evidence or missing prerequisite
+Repository,Checkout and controlled locks,PASS,Frozen install and strict Composer validation
+Web,Approved UI regression suite,PASS,Node checks and responsive browser assertions
+Web,Mobile RTL and invalid form feedback,PASS,public-rtl and responsive smoke
+Session,Login MFA logout and reauthentication,PASS,Super Admin Mailpit code and role sessions
+Session,Concurrent refresh and late responses in client,PASS,Node test with eight concurrent consumers plus Laravel rotation tests
+Session,Simultaneous expiry in separate browser tabs,BLOCKED,No end-to-end expiry and rotation run across tabs
+Access,Device approval and limits,PASS,DevicePolicyTest and actual second-browser rejection
+Access,Organization switching by a multi-workspace member,BLOCKED,Independent accounts were used for isolation
+Security,SEC-01 to SEC-05,PASS,Four Laravel cases plus device privacy and content view-session tests
+Security,Unauthorized assignment access,PASS,AssignmentsAndQuizzesTest
+Super Admin,Create academy with pro plan and view activity,PASS,super-academy and super-activity
+Super Admin,Permission changes and approval of new marketplace listing,BLOCKED,Approval lists opened without a complete submitted listing
+Academy owner,Edit profile and invite instructor,PASS,owner-profile and owner-invite
+Academy owner,Create course draft and linked cohort,PASS,owner-course and owner-room and owner-cohort
+Academy owner,Accept instructor invite and assign teaching responsibility,BLOCKED,No invite acceptance and course assignment round trip
+Academy owner,Publish new course and place student in paid cohort,BLOCKED,New course was saved as draft and enrollment used existing free course
+Academy admin,View members,PASS,admin-members
+Staff,View rooms,PASS,staff-rooms
+Second academy,Room isolation,PASS,second-rooms plus Laravel tenant regressions
+Instructor,Schedule class with custom meeting URL,PASS,teacher-session and SEC-01
+Instructor,Create homework and quiz,PASS,teacher-homework and teacher-assessment
+Instructor,Review submission and grade,PASS,grader-grade and learner-feedback
+Instructor,New module and private video and PDF upload,BLOCKED,Curriculum UI adds lessons to existing modules and no full upload round trip verified
+Independent instructor,Draft course and publish written lesson,PASS,solo-course and solo-lesson
+Independent instructor,Open curriculum and reports,PASS,solo-curriculum and solo-reports
+Student,Register and verify and free enrollment,PASS,register-verify and register-enrollment
+Student,Homework and server quiz score,PASS,student-submit and student-attempt and learner-feedback
+Student,Private playback and resume in classroom,BLOCKED,Needs published playable lesson and verified browser resume
+Student,Complete course and receive certificate via UI,BLOCKED,Eligibility tested in Laravel only
+Guardian,Authorized link and academic results,PASS,owner-family and guardian-linked-student and guardian-grades
+Guardian,Separate OTP consent and revocation,BLOCKED,Service API and regression tests exist but no verified consent controls in the portal
+Guardian,Populated attendance and timetable and progress,BLOCKED,No complete attendance history and schedule in the selected UI workflow
+Corporate admin,Room and employee invitation,PASS,corporate-room and corporate-invite
+Corporate admin,Assign task and publish bulletin,PASS,corporate-assignee and corporate-announcement
+Corporate employee,Read bulletin and access rooms,PASS,employee-bulletin and employee-rooms
+Corporate admin,Create company from UI and change member permissions and share documents,BLOCKED,Company and initial members provisioned as fixtures
+Wesam,Free academy and public practice,PASS,public-wesam and practice persistence without grade POST
+Wesam,Official learner progress and performance report,BLOCKED,Other academy assessment results do not establish Wesam completion
+Payments,Reconciliation and enrollment rules,PASS,PostgreSQL feature suite and SEC-02
+Payments,Sandbox settlement through provider,BLOCKED,No provider sandbox configuration
+Mobile,Flutter static tests and real API decoding,PASS,Flutter CI and local Dart contract probe
+Mobile,Physical device sign-in and protected playback,BLOCKED,No physical device session
+Staging,HTTPS FPM access restrictions and restore,PASS,Isolated Ubuntu rehearsal
+Staging,Host integration and external storage and transactional email,BLOCKED,No VPS inventory or provider credentials and OTP health rejected capture SMTP
+Usability,Observed first-time users,PENDING,No participants or signed observations

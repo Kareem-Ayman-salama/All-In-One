@@ -50,7 +50,7 @@ class InvitationController extends Controller
     {
         $organization = $this->organization($request);
         $query = WorkspaceInvitation::query()
-            ->with('rooms')
+            ->with(['rooms', 'role:id,name'])
             ->where('organization_id', $organization->id)
             ->latest();
 
@@ -160,7 +160,7 @@ class InvitationController extends Controller
         string $identifier,
     ): WorkspaceInvitation {
         $model = WorkspaceInvitation::query()
-            ->with('rooms')
+            ->with(['rooms', 'role:id,name'])
             ->where('organization_id', $this->organization($request)->id)
             ->where('id', $identifier)
             ->first();
@@ -183,6 +183,8 @@ class InvitationController extends Controller
     {
         return [
             'id' => $invitation->id,
+            'organizationId' => $invitation->organization_id,
+            'role' => $invitation->role?->name,
             'email' => $invitation->email,
             'phone' => $invitation->phone,
             'note' => $invitation->note,

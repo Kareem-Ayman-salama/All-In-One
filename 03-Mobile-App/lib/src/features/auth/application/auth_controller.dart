@@ -169,7 +169,7 @@ class AuthController extends Notifier<AuthState> {
 
   Future<AcceptedDeliveryResult?> resendVerification(String email) async {
     try {
-      return ref.read(authRepositoryProvider).resendVerification(email);
+      return await ref.read(authRepositoryProvider).resendVerification(email);
     } on Object catch (error) {
       final apiError = ref.read(apiErrorMapperProvider).map(error);
       state = AuthState.unauthenticatedWithError(apiError.message);
@@ -220,7 +220,7 @@ class AuthController extends Notifier<AuthState> {
 
   Future<InvitationPreview?> previewInvitation(String token) async {
     try {
-      return ref.read(authRepositoryProvider).previewInvitation(token);
+      return await ref.read(authRepositoryProvider).previewInvitation(token);
     } on Object catch (error) {
       final apiError = ref.read(apiErrorMapperProvider).map(error);
       state = AuthState.unauthenticatedWithError(apiError.message);

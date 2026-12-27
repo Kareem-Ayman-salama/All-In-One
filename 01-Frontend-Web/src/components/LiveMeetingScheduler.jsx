@@ -160,7 +160,7 @@ export function LiveMeetingScheduler({ isInstructor = false, organizationId, bat
           <label>{tx("عنوان الجلسة", "Session title")}<input required value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value, titleAr: event.target.value }))} /></label>
           <div><label>{tx("تبدأ", "Starts")}<input required type="datetime-local" value={form.startsAt} onChange={(event) => setForm((current) => ({ ...current, startsAt: event.target.value }))} /></label><label>{tx("تنتهي", "Ends")}<input required type="datetime-local" value={form.endsAt} onChange={(event) => setForm((current) => ({ ...current, endsAt: event.target.value }))} /></label></div>
           <label>{tx("منصة الاجتماع", "Meeting provider")}<select value={form.meetingProvider} onChange={(event) => setForm((current) => ({ ...current, meetingProvider: event.target.value }))}><option value="zoom">Zoom</option><option value="google_meet">Google Meet</option><option value="custom">AIN Live / Custom</option></select></label>
-          <label>{tx("الرابط (اختياري عند التوليد التلقائي)", "Link (optional when auto-generated)")}<input type="url" value={form.meetingLink} onChange={(event) => setForm((current) => ({ ...current, meetingLink: event.target.value }))} /></label>
+          <label>{tx("رابط الاجتماع", "Meeting link")}<input required type="url" value={form.meetingLink} onChange={(event) => setForm((current) => ({ ...current, meetingLink: event.target.value }))} /></label>
           <label>{tx("تعليمات للطلاب", "Student instructions")}<textarea rows="3" value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} /></label>
         </form>
       </Modal>

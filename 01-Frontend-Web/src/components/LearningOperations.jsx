@@ -8,6 +8,7 @@ import { Badge } from "./Badge";
 import { Button } from "./Button";
 import { FormField } from "./FormField";
 import { Modal } from "./Modal";
+import { useWorkspace } from "../contexts/WorkspaceContext";
 import { useLearning } from "../contexts/LearningContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -120,13 +121,34 @@ export function MeetingsPage({ canCreate = false }) {
 
 export function TasksPage({ canCreate = false }) {
   const { tasks, createTask, updateTaskStatus } = useLearning();
+  const { members } = useWorkspace();
+  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const tx = useBilingualText();
   const columns = [{ id: "todo", label: tx("للعمل", "To do"), icon: CircleDashed }, { id: "in_progress", label: tx("قيد التنفيذ", "In progress"), icon: Clock3 }, { id: "done", label: tx("مكتمل", "Done"), icon: CheckCircle2 }];
-  const submit = (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); createTask({ title: form.get("title"), titleAr: form.get("titleAr"), scope: form.get("scope"), assignee: form.get("assignee"), dueDate: form.get("dueDate"), priority: form.get("priority") }); setOpen(false); };
+  const submit = async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const member = members.find(item => item.id === form.get("assignee"));
+    try {
+      await createTask({
+        title: form.get("title"), titleAr: form.get("titleAr"),
+        scope: form.get("scope"), assignedTo: member?.user?.id,
+        assignee: member?.name, dueDate: form.get("dueDate"), priority: form.get("priority")
+      });
+      setOpen(false);
+    } catch (error) {
+      showToast(error.message || tx("تعذر حفظ المهمة", "Could not save the task"), "error");
+    }
+  };
   return <><PageHead title={tx("المهام", "Tasks")} description={tx("تابع المطلوب داخل الغرف وبرامج التدريب من مكان واحد.", "Track room and training work from one place.")} action={canCreate && <Button onClick={() => setOpen(true)}><Plus size={18} />{tx("مهمة جديدة", "New task")}</Button>} />
-    <section className="task-board">{columns.map(({ id, label, icon: Icon }) => <div className="task-column" key={id}><header><Icon size={19} /><strong>{label}</strong><span>{tasks.filter((task) => task.status === id).length}</span></header>{tasks.filter((task) => task.status === id).map((task) => <article className="task-card" key={task.id}><Badge tone={task.priority === "high" ? "danger" : "warning"}>{task.priority}</Badge><h3>{titleFor(task, tx)}</h3><p>{task.scope}</p><footer><span><CalendarClock size={15} />{task.dueDate}</span><select aria-label={tx("حالة المهمة", "Task status")} value={task.status} onChange={(event) => updateTaskStatus(task.id, event.target.value)}><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select></footer></article>)}</div>)}</section>
-    <Modal title={tx("إنشاء مهمة", "Create task")} open={open} onClose={() => setOpen(false)}><form className="learning-form" onSubmit={submit}><div className="learning-form-grid"><FormField label={tx("العنوان بالإنجليزية", "English title")}><input name="title" required /></FormField><FormField label={tx("العنوان بالعربية", "Arabic title")}><input name="titleAr" required /></FormField><FormField label={tx("الغرفة أو النطاق", "Room or scope")}><input name="scope" required /></FormField><FormField label={tx("المسند إليه", "Assignee")}><input name="assignee" required /></FormField><FormField label={tx("تاريخ التسليم", "Due date")}><input name="dueDate" type="date" required /></FormField><FormField label={tx("الأولوية", "Priority")}><select name="priority"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select></FormField></div><div className="learning-form-actions"><Button type="submit">{tx("إنشاء", "Create")}</Button></div></form></Modal>
+    <section className="task-board">{columns.map(({ id, label, icon: Icon }) => <div className="task-column" key={id}><header><Icon size={19} /><strong>{label}</strong><span>{tasks.filter((task) => task.status === id).length}</span></header>{tasks.filter((task) => task.status === id).map((task) => <article className="task-card" key={task.id}><Badge tone={task.priority === "high" ? "danger" : "warning"}>{task.priority}</Badge><h3>{titleFor(task, tx)}</h3><p>{task.scope}</p>{task.assignee && <p>{task.assignee}</p>}<footer><span><CalendarClock size={15} />{task.dueDate}</span><select aria-label={tx("حالة المهمة", "Task status")} value={task.status} onChange={(event) => updateTaskStatus(task.id, event.target.value)}><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select></footer></article>)}</div>)}</section>
+    <Modal title={tx("إنشاء مهمة", "Create task")} open={open} onClose={() => setOpen(false)}><form className="learning-form" onSubmit={submit}><div className="learning-form-grid"><FormField label={tx("العنوان بالإنجليزية", "English title")}><input name="title" required /></FormField><FormField label={tx("العنوان بالعربية", "Arabic title")}><input name="titleAr" required /></FormField><FormField label={tx("الغرفة أو النطاق", "Room or scope")}><input name="scope" required /></FormField><FormField label={tx("المسند إليه", "Assignee")}><select name="assignee" defaultValue="">
+              <option value="">{tx("بدون تعيين", "Unassigned")}</option>
+              {members.filter(item => item.status === "Active").map(member => (
+                <option key={member.id} value={member.id}>{member.name} ({member.email})</option>
+              ))}
+            </select></FormField><FormField label={tx("تاريخ التسليم", "Due date")}><input name="dueDate" type="date" required /></FormField><FormField label={tx("الأولوية", "Priority")}><select name="priority"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select></FormField></div><div className="learning-form-actions"><Button type="submit">{tx("إنشاء", "Create")}</Button></div></form></Modal>
   </>;
 }
 

@@ -1,3 +1,4 @@
+import { canRead } from "../domain/workspaceReads";
 import { learningSeed } from "../data/learningData";
 import { httpClient, shouldUseMockApi } from "./httpClient";
 
@@ -39,9 +40,9 @@ function seedForOrganization(organizationId) {
 }
 
 export const learningRepository = {
-  async loadWorkspace(organizationId) {
+  async loadWorkspace(organizationId, membership) {
     if (!shouldUseMockApi()) {
-      const request = (resource) => httpClient(`/organizations/${organizationId}/${resource}?perPage=100`)
+      const request = (resource) => !canRead(membership, resource) ? [] : httpClient(`/organizations/${organizationId}/${resource}?perPage=100`)
         .catch((error) => {
           if ([403, 404].includes(error.status) || error.code === "MODULE_DISABLED") return [];
           throw error;
@@ -54,7 +55,10 @@ export const learningRepository = {
         request("events"),
         request("tasks"),
         request("assignments"),
-        request("quizzes")
+        membership?.role === "student" && canRead(membership, "quizzes")
+          ? httpClient("/student/quizzes?perPage=100").then(rows =>
+              rows.filter(row => (row.organization_id || row.organizationId) === organizationId))
+          : request("quizzes")
       ]);
       return {
         courses: camelize(courses),
@@ -74,7 +78,7 @@ export const learningRepository = {
         tasks: camelize(tasks).map((task) => ({
           ...task,
           dueDate: (task.dueAt || "").slice(0, 10),
-          scope: task.room?.name || "",
+          scope: task.room?.name || task.description?.replace(/^Scope: /, "") || "",
           assignee: task.assignee?.name || "",
           progress: Number(task.progress || 0)
         }))
@@ -100,6 +104,7 @@ export const learningRepository = {
       body: JSON.stringify({
         title: payload.title,
         titleAr: payload.titleAr,
+        assignedTo: payload.assignedTo,
         description: payload.scope ? `Scope: ${payload.scope}` : null,
         dueAt: payload.dueDate ? `${payload.dueDate}T23:59:00` : null,
         priority: payload.priority,
@@ -165,6 +170,15 @@ export const learningRepository = {
       method: "PATCH",
       body: JSON.stringify(payload)
     });
+  },
+
+  async getSubmissions(organizationId, assignmentId) {
+    const rows = await httpClient(`/organizations/${organizationId}/assignments/${assignmentId}/submissions?perPage=100`);
+    return camelize(rows).map(row => ({
+      ...row,
+      studentName: row.student?.name,
+      studentEmail: row.student?.email
+    }));
   },
 
   async gradeSubmission(organizationId, assignmentId, submissionId, payload) {

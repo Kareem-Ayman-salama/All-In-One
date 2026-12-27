@@ -1,3 +1,7 @@
+import { createSessionRefresh } from "../src/services/sessionRefresh.js";
+import { getOrCreateInstallationId, clearInstallationId } from "../src/services/devicePolicy.js";
+import { readFileSync } from "node:fs";
+import { canRead } from "../src/domain/workspaceReads.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -110,6 +114,7 @@ test("isTenantNavItemVisible hides academic-only modules for corporate tenants w
   assert.equal(isTenantNavItemVisible("guardians", { isCompany: false, soloInstructor: false }), true);
   assert.equal(isTenantNavItemVisible("guardians", { isCompany: false, soloInstructor: true }), false);
   assert.equal(isTenantNavItemVisible("courses", { isCompany: false, soloInstructor: true }), true);
+  assert.equal(isTenantNavItemVisible("reports", { soloInstructor: true }), true);
 });
 
 test("safeCount prevents fabricated fallback values when room counts are zero or missing", () => {
@@ -127,4 +132,66 @@ test("API_ERROR_CATALOG includes bilingual retryable TIMEOUT error mapping", () 
   assert.equal(isRetryableApiError({ code: "TIMEOUT" }), true);
   assert.match(getApiErrorMessage({ code: "TIMEOUT" }, "en"), /timed out|took too long/i);
   assert.match(getApiErrorMessage({ code: "TIMEOUT" }, "ar"), /استغرق الطلب/);
+});
+
+test("workspace reads require both the plan module and the active membership permission", () => {
+  const guardian = { modules: ["rooms", "calendar"], permissions: ["events.view"] };
+  const teacher = { modules: ["courses", "analytics"], permissions: ["courses.view"] };
+  assert.equal(canRead(guardian, "rooms"), false);
+  assert.equal(canRead(guardian, "events"), true);
+  assert.equal(canRead(teacher, "quizzes"), true);
+  assert.equal(canRead(teacher, "analytics"), false);
+  assert.equal(canRead({ ...teacher, modules: [] }, "courses"), false);
+  assert.equal(canRead(null, "courses"), false);
+});
+
+test("SEC-05 uses a resettable installation ID without canvas or hardware probes", () => {
+  const storage = new Map();
+  const browser = {
+    getItem: key => storage.get(key),
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: key => storage.delete(key)
+  };
+  const first = getOrCreateInstallationId(browser);
+  assert.ok(first);
+  assert.equal(getOrCreateInstallationId(browser), first);
+  clearInstallationId(browser);
+  assert.notEqual(getOrCreateInstallationId(browser), first);
+  for (const file of ["components/SecureContentProtectionWrapper.jsx", "services/devicePolicy.js"]) {
+    const source = readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /toDataURL|hardwareConcurrency|deviceMemory|getImageData/);
+  }
+});
+
+test("Concurrent 401s rotate once and sign-out invalidates pending retries", async () => {
+  let rotations = 0;
+  let accepted = 0;
+  let expired = 0;
+  let release;
+  const refresh = createSessionRefresh(
+    () => new Promise(resolve => { rotations += 1; release = resolve; }),
+    () => { accepted += 1; },
+    () => { expired += 1; }
+  );
+  const snapshot = refresh.snapshot();
+  const requests = Array.from({ length: 8 }, () => refresh.retry(snapshot));
+  await Promise.resolve();
+  assert.equal(rotations, 1);
+  release({ accessToken: "rotated" });
+  assert.deepEqual(await Promise.all(requests), Array(8).fill(true));
+  assert.equal(await refresh.retry(snapshot), true);
+  assert.equal(rotations, 1);
+  const pending = refresh.retry(refresh.snapshot());
+  await Promise.resolve();
+  refresh.reset();
+  release({ accessToken: "outdated" });
+  assert.equal(await pending, false);
+  assert.equal(await refresh.retry(snapshot), false);
+  assert.equal(accepted, 1);
+  assert.equal(expired, 0);
+  const failed = refresh.retry(refresh.snapshot());
+  await Promise.resolve();
+  release(null);
+  assert.equal(await failed, false);
+  assert.equal(expired, 1);
 });

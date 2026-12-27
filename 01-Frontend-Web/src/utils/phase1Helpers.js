@@ -159,6 +159,7 @@ export const SOLO_INSTRUCTOR_NAV_IDS = new Set([
   "calendar",
   "messages",
   "academyProfile",
+  "reports",
   "analytics",
   "settings"
 ]);

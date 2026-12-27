@@ -41,7 +41,7 @@ export function LearningProvider({ children }) {
       ? learningMemberships
       : memberships.filter((item) => item.organizationId === activeOrganization.id);
     Promise.all(organizationMemberships.map(async (membership) => {
-      const result = await learningRepository.loadWorkspace(membership.organizationId);
+      const result = await learningRepository.loadWorkspace(membership.organizationId, membership);
       const organizationName = membership.organization?.nameAr || membership.organization?.name;
       return Object.fromEntries(Object.entries({ ...EMPTY, ...result }).map(([key, items]) => [
         key,
@@ -150,6 +150,15 @@ export function LearningProvider({ children }) {
     commit({ ...data, submissions, assignments });
     return submission;
   }, [activeOrganization?.id, commit, data, user]);
+
+  const loadSubmissions = useCallback(async (assignmentId) => {
+    if (shouldUseMockApi()) return;
+    const rows = await learningRepository.getSubmissions(activeOrganization.id, assignmentId);
+    setData(current => ({
+      ...current,
+      submissions: [...current.submissions.filter(item => item.assignmentId !== assignmentId), ...rows]
+    }));
+  }, [activeOrganization?.id]);
 
   const gradeSubmission = useCallback(async (assignmentId, submissionId, payload) => {
     await learningRepository.gradeSubmission(activeOrganization?.id, assignmentId, submissionId, payload);
@@ -318,6 +327,7 @@ export function LearningProvider({ children }) {
     deleteAssignment,
     submitAssignment,
     gradeSubmission,
+    loadSubmissions,
     createQuiz,
     deleteQuiz,
     getQuizForAttempt,
@@ -336,6 +346,7 @@ export function LearningProvider({ children }) {
     deleteAssignment,
     deleteQuiz,
     gradeSubmission,
+    loadSubmissions,
     getQuizForAttempt,
     loading,
     loadQuizAttempts,

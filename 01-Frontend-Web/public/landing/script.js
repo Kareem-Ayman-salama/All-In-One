@@ -1632,7 +1632,7 @@ function openLeadModal(id) {
   modal.classList.add("on");
   document.body.style.overflow = "hidden";
   const firstInput = modal.querySelector("input, select, textarea");
-  window.setTimeout(() => firstInput?.focus(), 80);
+  firstInput?.focus({ preventScroll: true });
 }
 
 function closeLeadModal(id) {

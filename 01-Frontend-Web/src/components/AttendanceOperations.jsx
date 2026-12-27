@@ -564,7 +564,7 @@ export function GuardianManagementPage() {
       <Modal title={isArabic ? "ربط ولي أمر" : "Link Guardian"} open={open} onClose={() => setOpen(false)}>
         <form className="learning-form" onSubmit={submit}>
           <FormField label={isArabic ? "إيميل ولي الأمر" : "Guardian Email"}><input name="guardianEmail" type="email" required /></FormField>
-          <FormField label={isArabic ? "الطالب" : "Student"}><select name="studentId" required><option value="">{isArabic ? "اختر الطالب" : "Select Student"}</option>{students.map((student) => <option value={student.userId || student.id} key={student.id}>{student.name}</option>)}</select></FormField>
+          <FormField label={isArabic ? "الطالب" : "Student"}><select name="studentId" required><option value="">{isArabic ? "اختر الطالب" : "Select Student"}</option>{students.map((student) => <option value={student.user?.id || student.userId || student.id} key={student.id}>{student.name}</option>)}</select></FormField>
           <FormField label={isArabic ? "صلة القرابة" : "Relationship"}><select name="relationship"><option value="father">{isArabic ? "الأب" : "Father"}</option><option value="mother">{isArabic ? "الأم" : "Mother"}</option><option value="guardian">{isArabic ? "ولي أمر" : "Guardian"}</option><option value="other">{isArabic ? "أخرى" : "Other"}</option></select></FormField>
           <FormField label={isArabic ? "التنبيه بعد عدد غيابات" : "Absence Alert Threshold"}><input name="absenceAlertThreshold" type="number" min="1" max="20" defaultValue="3" required /></FormField>
           <label className="attendance-visibility"><input name="weeklyReportEnabled" type="checkbox" defaultChecked /><span>{isArabic ? "إرسال تقرير حضور أسبوعي" : "Send weekly attendance digest"}</span></label>
